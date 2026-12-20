@@ -34,6 +34,7 @@ img{display:block}
 .top.hidden{opacity:0}
 .top{background:rgba(255,255,255,0);border-bottom:1px solid rgba(43,43,43,0);transition:color .4s,opacity .5s,background .45s,border-color .45s}
 .top.bar{background:#fff;border-bottom-color:#2b2b2b}
+.top.solid{background:var(--ink)}
 .logo{font-family:var(--display);font-size:13px;white-space:nowrap;line-height:1.25;letter-spacing:.02em;justify-self:end;text-align:right}
 .tag{font-family:var(--num);font-size:13px;line-height:1.25;letter-spacing:.08em;white-space:nowrap;text-align:center}
 .menuBtn{font-family:var(--num);font-size:13px;line-height:1.25;letter-spacing:.05em;text-align:left}
@@ -369,7 +370,7 @@ const HERO = Math.max(0, P.findIndex(p => p.name === '제이원치과'));
 
 /* ---------- 머리줄 상태 ---------- */
 const topEl = $('top');
-function setTop(mode){ topEl.classList.toggle('light', mode === 'light'); topEl.classList.toggle('hidden', mode === 'hidden'); topEl.classList.toggle('bar', mode === 'dark' && view === 'board' && $('board').classList.contains('on')); }
+function setTop(mode){ topEl.classList.toggle('light', mode === 'light'); topEl.classList.toggle('hidden', mode === 'hidden'); topEl.classList.toggle('bar', mode === 'dark' && view === 'board' && $('board').classList.contains('on')); topEl.classList.toggle('solid', view === 'info' && !menuOpen); }
 let view = 'hero';
 
 /* ---------- 1. 로딩 ---------- */
