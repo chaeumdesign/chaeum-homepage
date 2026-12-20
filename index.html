@@ -202,6 +202,12 @@ img{display:block}
 #info dt{font-family:var(--num);font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.45);padding-top:4px}
 #info dd{margin:0;word-break:keep-all}
 #info dd a{white-space:nowrap}
+#info ul .sub{font-size:13px;color:rgba(255,255,255,.55)}
+#info .inLinks{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+#info a.big{display:inline-flex;flex-direction:column;gap:6px;padding:18px 24px;border:1px solid rgba(255,255,255,.5);font-family:var(--num);font-size:clamp(20px,2vw,28px);line-height:1.1;color:#fff;transition:background .25s,color .25s}
+#info a.big small{font-size:11px;letter-spacing:.14em;opacity:.6}
+#info a.big i{font-style:normal}
+#info a.big:hover{background:#fff;color:var(--ink);border-color:#fff}
 #info a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35);transition:border-color .25s}
 #info a:hover{border-color:#fff}
 
@@ -292,8 +298,8 @@ body.edit #pcode{display:block}
     <div class="inGrid">
       <div class="inMain">
         <h3>[ABOUT] 채움디자인</h3>
-        <p>채움디자인은 2016년 순천에서 문을 열었습니다.<br>간판을 디자인하고, 직접 만들고, 현장에 다는 것까지 저희가 합니다.</p>
-        <p>몸 쓰는 일이 많지만, 저희도 디자인을 하는 사람들입니다.<br>심플하지만 허전하지 않게. 소재 하나, 위치 하나, 색 하나에도 이유를 담습니다.<br>그래서 간판을 그리기 전에 그 공간부터 먼저 봅니다.</p>
+        <p>채움디자인은 2016년 문을 열었습니다.<br>간판을 디자인하고, 직접 만들고, 현장에 다는 것까지 저희가 합니다.</p>
+        <p>심플하지만 허전하지 않게. 소재 하나, 위치 하나, 색 하나에도 이유를 담습니다.<br>그래서 간판을 그리기 전에 그 공간부터 먼저 봅니다.</p>
       </div>
       <div>
         <h3>[WHAT WE DO]</h3>
@@ -301,16 +307,19 @@ body.edit #pcode{display:block}
       </div>
       <div>
         <h3>[RECORD]</h3>
-        <ul><li>옥외광고업 등록 업체</li><li>2020 한국옥외광고센터 선정</li><li>2020 전국 우수간판 제작업체 우수상</li><li>함께한 곳 — 전남도립미술관, 순천시청 외</li></ul>
+        <ul><li>옥외광고업 등록 업체</li><li>2020 한국옥외광고센터 선정</li><li>2020 전국 우수간판 제작업체 우수상</li><li>간판 설치 500곳 이상</li><li>전시·행사 프로젝트 20건 이상<br><span class="sub">전남도립미술관 전시, 순천 푸드앤아트페스티벌 등</span></li></ul>
       </div>
       <div class="inContact">
         <h3>[CONTACT] 문의</h3>
         <dl>
-          <dt>TEL</dt><dd><a href="tel:01041658832">010-4165-8832</a></dd>
+          <dt>MOBILE</dt><dd><a href="tel:01041658832">010-4165-8832</a></dd>
+          <dt>TEL</dt><dd><a href="tel:0617528832">061-752-8832</a></dd>
           <dt>MAIL</dt><dd><a href="mailto:chaeum-designstudio@naver.com">chaeum-designstudio@naver.com</a></dd>
           <dt>OFFICE</dt><dd><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%A0%84%EB%82%A8+%EC%88%9C%EC%B2%9C%EC%8B%9C+%EA%B0%90%EC%82%AC%ED%84%B02%EA%B8%B8+22" target="_blank" rel="noopener">전남 순천시 감사터2길 22</a></dd>
-          <dt>INSTAGRAM</dt><dd><a href="https://www.instagram.com/bin_stagram8832/" target="_blank" rel="noopener">@bin_stagram8832</a></dd>
         </dl>
+        <div class="inLinks">
+          <a class="big" href="https://www.instagram.com/bin_stagram8832/" target="_blank" rel="noopener"><small>INSTAGRAM</small><span style="white-space:nowrap">@bin_stagram8832 <i>↗</i></span></a>
+        </div>
       </div>
     </div>
   </div>
