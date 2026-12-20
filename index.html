@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>채움디자인 시공 아카이브</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Noto+Sans+KR:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 두 가지 색만: 흰 바탕(참고 사이트의 노랑 자리) + 진회색(검정 자리). 흐름: 로딩 → 인트로 → 첫 화면 → 사진 판 → 상세(가로) / 메뉴 / 분류(세로) */
+  --paper:#ffffff;
+  --ink:#2b2b2b;
+  --dim:rgba(255,255,255,.28);
+  --inkdim:rgba(43,43,43,.32);
+  --shade:#efefed;
+  --display:"Montserrat","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --num:"Montserrat","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --serif:"Montserrat","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --body:"Montserrat","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --ease:cubic-bezier(.7,0,.2,1);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{font-weight:700;height:100%;margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+img{display:block}
+
+/* 머리줄 */
+.top{position:fixed;top:0;left:0;right:0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:calc(16px + env(safe-area-inset-top)) 26px 16px;color:var(--ink);transition:color .4s,opacity .5s;pointer-events:none}
+.top > *{pointer-events:auto}
+.top.light{color:#fff}
+.top.hidden{opacity:0}
+.top{background:rgba(255,255,255,0);border-bottom:1px solid rgba(43,43,43,0);transition:color .4s,opacity .5s,background .45s,border-color .45s}
+.top.bar{background:#fff;border-bottom-color:#2b2b2b}
+.logo{font-family:var(--display);font-size:13px;white-space:nowrap;line-height:1.25;letter-spacing:.02em;justify-self:start;text-align:left}
+.tag{font-family:var(--num);font-size:13px;line-height:1.25;letter-spacing:.08em;white-space:nowrap;text-align:center}
+.menuBtn{justify-self:end;font-family:var(--num);font-size:13px;line-height:1.25;letter-spacing:.05em;text-align:right}
+
+/* 연도 전환 막 */
+#yc{position:fixed;inset:0;z-index:250;background:var(--ink);color:#fff;display:none;place-items:center;transform:translateY(100%)}
+#yc.on{display:grid;transform:none}
+#yc div{text-align:center;font-family:var(--display)}
+#yc small{display:block;font-size:13px;letter-spacing:.2em;margin-bottom:14px;opacity:.6}
+#yc b{display:block;font-size:clamp(90px,16vw,260px);line-height:.9;letter-spacing:-.02em}
+.logo small{display:block;font-family:var(--num);font-size:11px;letter-spacing:.12em;opacity:.6;margin-top:3px}
+
+/* 로딩 */
+#pcode{display:none;position:fixed;left:8px;bottom:6px;z-index:300;pointer-events:none;font-family:var(--num);font-size:10px;letter-spacing:.06em;color:#9a9a9a;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:2px}
+#loader{position:fixed;inset:0;z-index:90;background:var(--paper);overflow:hidden;transition:opacity .3s}
+#loader .row{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));right:26px;display:flex;align-items:flex-end;gap:12px;white-space:nowrap;will-change:transform}
+#loader small{font-family:var(--num);font-size:14px;letter-spacing:.02em;padding-bottom:5px}
+#loader .num i{font-style:normal}
+#loader .num{font-variant-numeric:tabular-nums;min-width:3.2ch;justify-content:flex-end;display:flex;align-items:flex-end;font-family:var(--num);font-size:clamp(40px,5vw,64px);line-height:1;font-weight:700}
+#loader .dg{font-style:normal;display:inline-block;height:1em;overflow:hidden;position:relative;width:.68em;text-align:center}
+#loader .dg span{display:block;will-change:transform}
+#loader .dg span em{display:block;height:1em;font-style:normal}
+#loader .ln{position:absolute;right:26px;height:2px;background:var(--ink);transform-origin:right;transform:scaleX(0)}
+#loader.gone{opacity:0;pointer-events:none}
+#intro{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden;background:var(--paper)}
+#intro .win{position:absolute;top:4vh;bottom:4vh;right:3vw;width:0;overflow:hidden;will-change:width,inset}
+#intro .strip{position:absolute;top:0;bottom:0;right:0;display:flex;will-change:transform}
+#intro .strip img{height:100%;width:auto;flex:0 0 auto;object-fit:cover}
+#intro.gone{opacity:0;transition:opacity .35s}
+
+/* 첫 화면 */
+#hero{position:fixed;inset:0;z-index:20;overflow:hidden;background:var(--paper);color:var(--ink);cursor:default}
+#hero .stage{position:absolute;inset:0;display:grid;place-items:center}
+#hero .q,#hero .a{grid-area:1/1;position:relative;font-family:var(--display);font-weight:700;white-space:nowrap;line-height:1;text-align:center}
+#hero .q{font-size:clamp(46px,9.6vw,170px);letter-spacing:-.01em}
+#hero .a{font-size:clamp(26px,5.4vw,96px);letter-spacing:.01em}
+/* 글자 한 줄을 세 겹으로 겹쳐 그림자처럼 (연회색 · 진회색 · 먹색) */
+#hero .ly{display:block;white-space:nowrap}
+#hero .ly + .ly{position:absolute;left:0;top:0}
+#hero .ly.l1{color:#cfcfcf}
+#hero .ly.l2{color:#646464}
+#hero .ly.l3{color:var(--ink)}
+#hero .ch{font-style:normal;display:inline-block;overflow:hidden;vertical-align:top;line-height:1.08;padding:0 .005em}
+#hero .ch > b{display:inline-block;font-weight:700;transform:translateY(110%);will-change:transform}
+#hero .ch.sp{width:.28em}
+#hero .scroll{position:absolute;left:50%;bottom:calc(16vh + env(safe-area-inset-bottom));transform:translate(-50%,10px);opacity:0;transition:opacity .6s,transform .6s var(--ease);color:var(--ink);font-family:var(--num);font-size:clamp(16px,1.35vw,21px);letter-spacing:.06em;white-space:nowrap}
+#hero .scroll.on{opacity:1;transform:translate(-50%,0)}
+#hero.out{opacity:0;pointer-events:none;transition:opacity .5s .45s}
+#board.on .tile .ph{animation:tileIn 1.7s cubic-bezier(.22,1,.36,1) both;animation-delay:var(--d,0s)}
+@keyframes tileIn{0%{opacity:0;transform:translateY(70px) scale(.94);filter:blur(8px)}55%{filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+
+/* 사진 판 */
+#board{position:fixed;inset:0;z-index:10;overflow:hidden;cursor:grab;touch-action:none;opacity:0;transition:opacity .25s}
+#board.on{opacity:1}
+#board.drag{cursor:grabbing}
+.tile{position:absolute;left:0;top:0;will-change:transform}
+.tile .ph{position:relative;width:100%;height:100%;overflow:visible}
+.tile img{width:100%;height:100%;object-fit:cover;background:var(--shade);transition:opacity .35s,filter .35s}
+.tile .veil{position:absolute;inset:0;background:var(--paper);opacity:0;transition:opacity .35s;pointer-events:none}
+#board.focus .tile .veil{opacity:.72}
+#board.focus .tile.hot .veil{opacity:0}
+.tile .br{position:absolute;inset:-12px;pointer-events:none;opacity:0;transition:opacity .25s,inset .35s var(--ease)}
+.tile.hot .br{opacity:1;inset:-16px}
+.tile .br::before,.tile .br::after,.tile .br i::before,.tile .br i::after{content:"";position:absolute;width:16px;height:16px;border:1.5px solid var(--ink)}
+.tile .br::before{left:0;top:0;border-right:0;border-bottom:0}
+.tile .br::after{right:0;top:0;border-left:0;border-bottom:0}
+.tile .br i::before{left:0;bottom:0;border-right:0;border-top:0}
+.tile .br i::after{right:0;bottom:0;border-left:0;border-top:0}
+#label{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;text-align:center;pointer-events:none;width:min(90vw,1100px)}
+#label .t{font-family:var(--display);font-size:clamp(34px,5vw,78px);line-height:1;overflow:hidden}
+#label .c{font-family:var(--display);font-size:16px;margin-top:10px;overflow:hidden}
+#label span{display:inline-block;transform:translateY(110%);transition:transform .45s var(--ease)}
+#label.show span{transform:none}
+#boardHint{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:15;font-family:var(--num);font-size:13px;letter-spacing:.05em;opacity:0;transition:opacity .5s;white-space:nowrap;pointer-events:none}
+#boardHint.on{opacity:1}
+
+/* 진회색 화면 공통 */
+.dark{position:fixed;inset:0;background:var(--ink);color:#fff;z-index:40;display:none}
+.dark.open{display:block}
+
+/* 메뉴 */
+#menu{z-index:45;padding:calc(120px + env(safe-area-inset-top)) 26px 26px}
+#menu nav{font-family:var(--num);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,.8fr);gap:5vw;max-width:1180px;font-size:clamp(28px,3.4vw,54px);line-height:1.12}
+#menu .grp h3{margin:0 0 20px;font-family:var(--num);font-size:12px;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.45)}
+#menu .grp button{display:block;text-align:left;white-space:nowrap}
+#menu .grp sup{font-family:var(--num);font-size:.3em;letter-spacing:.04em;vertical-align:top;margin-left:.35em;position:relative;top:.45em;opacity:.6}
+#menu nav button{color:#fff;transition:color .25s;font-family:var(--display);letter-spacing:-.01em}
+#menu nav.hov button{color:var(--dim)}
+#menu nav.hov button.on{color:#fff}
+#menu nav .cm{color:inherit}
+#menu nav button.cur{text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.14em}
+#menu .prev{position:absolute;right:26px;bottom:calc(64px + env(safe-area-inset-bottom));width:min(18vw,200px);aspect-ratio:3/4;overflow:hidden;background:#3a3a3a}
+#menu .prev img{width:100%;height:100%;object-fit:cover;transition:opacity .25s}
+#menu .foot{position:absolute;left:26px;right:26px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;font-family:var(--num);font-size:12px;letter-spacing:.05em}
+#menu .foot a{color:#fff;text-decoration:none}
+
+/* 상세 (가로 흐름) */
+#detail{z-index:42;overflow:hidden}
+#detail .track{position:absolute;top:0;bottom:0;left:0;display:flex;align-items:center;gap:3vw;padding:0 3vw;will-change:transform}
+#detail .cell{flex:0 0 auto;height:72vh;display:flex;align-items:center}
+#detail .cell img,#detail .cell video{height:100%;width:auto;max-width:none;background:#3a3a3a}
+#detail .intro{flex:0 0 auto;width:min(36vw,520px);display:flex;flex-direction:column;justify-content:center;gap:14px;padding-right:2vw}
+#detail .intro small{font-family:var(--display);font-size:15px}
+#detail .intro h2{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(40px,5vw,82px);line-height:1;text-wrap:balance}
+#detail .intro p{margin:0;font-size:15px;line-height:1.75;color:rgba(255,255,255,.8);max-width:40ch;white-space:pre-line}
+#detail .intro .meta{font-style:normal;font-family:var(--num);font-size:12px;letter-spacing:.12em;color:rgba(255,255,255,.5);margin-top:6px}
+#detail .next{flex:0 0 auto;display:flex;align-items:center;gap:3vw;padding:0 6vw 0 4vw;height:72vh;cursor:pointer}
+#detail .next small{display:block;font-family:var(--num);font-size:13px;letter-spacing:.05em;margin-bottom:10px}
+#detail .next b{font-family:var(--display);font-weight:700;font-size:clamp(34px,4.4vw,70px);line-height:1;white-space:nowrap}
+#detail .next img{height:46vh;width:auto;transform:rotate(-6deg);box-shadow:0 20px 50px rgba(0,0,0,.35);transition:transform .5s var(--ease)}
+#detail .next:hover img{transform:rotate(-2deg) scale(1.03)}
+#detail .bar{position:absolute;left:26px;right:26px;bottom:calc(22px + env(safe-area-inset-bottom));height:2px;background:rgba(255,255,255,.2)}
+#detail .bar i{display:block;height:100%;width:0;background:#fff}
+#detail .hint{position:absolute;right:26px;bottom:calc(34px + env(safe-area-inset-bottom));font-family:var(--num);font-size:12px;letter-spacing:.05em;color:rgba(255,255,255,.7)}
+
+/* 분류 (세로 흐름) */
+#cat{z-index:41;overflow-y:auto;overflow-x:hidden}
+#cat .col{display:flex;flex-direction:column;align-items:center;gap:20vh;padding:28vh 0 40vh}
+#cat .shot{position:relative;width:min(34vw,540px)}
+#cat .shot img{width:100%;height:auto;background:#3a3a3a;will-change:transform,filter}
+#cat .shot .view{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--num);font-size:15px;letter-spacing:.05em;opacity:0;transition:opacity .25s;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+#cat .shot:hover .view,#cat .shot:focus-visible .view{opacity:1}
+.side{position:fixed;top:50%;transform:translateY(-50%);z-index:43;pointer-events:none;color:#fff;display:none}
+.side.on{display:block}
+.side.l{left:26px;max-width:30vw}
+.side.r{right:26px;text-align:right}
+.side .n{font-family:var(--num);font-size:20px;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.roll{display:grid;overflow:hidden;line-height:1.12}
+.roll span{grid-area:1/1;white-space:nowrap;transition:transform .55s var(--ease),opacity .55s}
+.side.r .roll{justify-items:end}
+.roll span.out{transform:translateY(-110%);opacity:0}
+.roll span.in{transform:translateY(110%);opacity:0}
+.side .nm{font-family:var(--display);font-size:clamp(26px,3.2vw,50px)}
+.side .ct{font-family:var(--display);font-size:clamp(26px,3.2vw,50px)}
+
+/* 문의 */
+#info{z-index:44;overflow-y:auto;padding:calc(110px + env(safe-area-inset-top)) 26px 60px}
+#info .inWrap{max-width:1180px}
+#info h2{margin:0 0 6vh;font-family:var(--display);font-weight:700;font-size:clamp(44px,6.4vw,104px);line-height:1}
+#info .inGrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.2fr);gap:44px 5vw}
+#info .inMain{grid-row:span 2}
+#info .inContact{grid-column:2 / span 2}
+#info h3{margin:0 0 16px;font-family:var(--num);font-size:12px;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.45)}
+#info p{margin:0 0 18px;max-width:40ch;word-break:keep-all;font-size:16px;line-height:1.85;color:rgba(255,255,255,.86)}
+#info ul{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.95;color:rgba(255,255,255,.86)}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:10px 22px;margin:0;font-size:16px;line-height:1.5}
+#info dt{font-family:var(--num);font-size:11px;letter-spacing:.14em;color:rgba(255,255,255,.45);padding-top:4px}
+#info dd{margin:0;word-break:keep-all}
+#info dd a{white-space:nowrap}
+#info a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35);transition:border-color .25s}
+#info a:hover{border-color:#fff}
+
+@media (max-width:760px){
+  .top{grid-template-columns:1fr auto;padding:calc(14px + env(safe-area-inset-top)) 18px 14px}
+  .tag{display:none}
+  #hero .q{font-size:11vw}
+  #hero .a{font-size:6.4vw}
+  #menu{padding:calc(100px + env(safe-area-inset-top)) 18px 18px}
+  #menu{overflow-y:auto}
+  #info{padding:calc(90px + env(safe-area-inset-top)) 18px 50px}
+  #info .inGrid{grid-template-columns:1fr;gap:34px}
+  #info .inMain,#info .inContact{grid-row:auto;grid-column:auto}
+  #info p{font-size:15px}
+  #info dl{font-size:15px}
+  #menu nav{grid-template-columns:1fr 1fr;gap:34px 18px;max-width:none;font-size:clamp(26px,8vw,40px);padding-bottom:70px}
+  #menu .grp.g1{grid-column:1 / -1}
+  #menu .grp h3{margin-bottom:12px;font-size:11px}
+  #menu .prev{display:none}
+  #menu .foot{position:static;margin-top:10px}
+  #hero .scroll{bottom:calc(20vh + env(safe-area-inset-bottom));font-size:16px}
+  #detail .cell{height:58vh}
+  #detail .intro{width:78vw}
+  #detail .next img{height:34vh}
+  #cat .shot{width:78vw}
+  #cat .col{gap:12vh;padding:22vh 0 46vh}
+  .side{top:auto;transform:none;bottom:calc(46px + env(safe-area-inset-bottom));background:rgba(43,43,43,.88);padding:8px 10px}
+  .side.l{left:8px;max-width:64vw}.side.r{right:8px}
+  .side .nm{font-size:26px}.side .ct{font-size:16px}.side .n{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+body.edit #pcode{display:block}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rgb" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
+    <feOffset in="r" id="offR" dx="0" dy="0" result="r2"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/>
+    <feOffset in="b" id="offB" dx="0" dy="0" result="b2"/>
+    <feBlend in="r2" in2="g" mode="screen" result="rg"/>
+    <feBlend in="rg" in2="b2" mode="screen"/>
+  </filter>
+</svg>
+
+<header class="top hidden" id="top">
+  <button class="logo" id="logo" type="button">채움디자인</button>
+  <div class="tag">SIGNAGE / BRANDING / WAYFINDING<br>EXHIBITION / SPACE</div>
+  <button class="menuBtn" id="menuBtn" type="button">[PORTFOLIO]<br>포트폴리오</button>
+</header>
+
+<div id="pcode" aria-hidden="true">P01</div>
+<div id="loader"><div class="row" id="ldRow"><small>LOADING</small><b class="num" id="pct"></b></div><i class="ln" id="ldLine"></i></div>
+<div id="intro"><div class="win" id="win"><div class="strip" id="strip"></div></div></div>
+
+<section id="hero" aria-label="첫 화면">
+  <h1 class="stage"><span class="q" id="heroQ" aria-hidden="true"></span><span class="a" id="heroA">CHAEUM DESIGN STUDIO</span></h1>
+  <div class="scroll" id="heroHint">[스크롤해서 둘러보기]</div>
+</section>
+
+<section id="board" aria-label="시공 사진 판. 끌어서 둘러보고 사진을 누르면 현장 상세"></section>
+<div id="label" aria-live="polite"><div class="t"><span></span></div><div class="c"><span></span></div></div>
+<div id="boardHint">[끌어서 둘러보기 · 사진을 누르면 현장 보기]</div>
+
+<section class="dark" id="menu" aria-label="메뉴">
+  <nav id="menuNav"></nav>
+  <div class="foot"><span>© 채움디자인 2026</span><a href="https://www.instagram.com/bin_stagram8832/">[INSTAGRAM]</a></div>
+</section>
+
+<section class="dark" id="detail" aria-label="현장 상세">
+  <div class="track" id="track"></div>
+  <div class="hint">[스크롤해서 넘기기]</div>
+  <div class="bar"><i id="dbar"></i></div>
+</section>
+
+<section class="dark" id="cat" aria-label="분류별 현장"><div class="col" id="catCol"></div></section>
+<div class="side l" id="sideL"><div class="n"><span id="sCur">01</span>/<span id="sTot">01</span></div><div class="roll nm" id="sName"><span></span></div></div>
+<div class="side r" id="sideR"><div class="roll ct" id="sCat"><span></span></div></div>
+
+<section class="dark" id="info" aria-label="소개·문의">
+  <div class="inWrap">
+    <h2>간판에<br>디자인을 채우다</h2>
+    <div class="inGrid">
+      <div class="inMain">
+        <h3>[ABOUT] 채움디자인</h3>
+        <p>채움디자인은 2016년 순천에서 문을 열었습니다.<br>간판을 디자인하고, 직접 만들고, 현장에 다는 것까지 저희가 합니다.</p>
+        <p>몸 쓰는 일이 많지만, 저희도 디자인을 하는 사람들입니다.<br>심플하지만 허전하지 않게. 소재 하나, 위치 하나, 색 하나에도 이유를 담습니다.<br>그래서 간판을 그리기 전에 그 공간부터 먼저 봅니다.</p>
+      </div>
+      <div>
+        <h3>[WHAT WE DO]</h3>
+        <ul><li>외부간판</li><li>실내 사이니지</li><li>안내사인 · 웨이파인딩</li><li>전시 사인</li><li>공간 연출 · 브랜딩</li></ul>
+      </div>
+      <div>
+        <h3>[RECORD]</h3>
+        <ul><li>옥외광고업 등록 업체</li><li>2020 한국옥외광고센터 선정</li><li>2020 전국 우수간판 제작업체 우수상</li><li>함께한 곳 — 전남도립미술관, 순천시청 외</li></ul>
+      </div>
+      <div class="inContact">
+        <h3>[CONTACT] 문의</h3>
+        <dl>
+          <dt>TEL</dt><dd><a href="tel:01041658832">010-4165-8832</a></dd>
+          <dt>MAIL</dt><dd><a href="mailto:chaeum-designstudio@naver.com">chaeum-designstudio@naver.com</a></dd>
+          <dt>OFFICE</dt><dd><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%A0%84%EB%82%A8+%EC%88%9C%EC%B2%9C%EC%8B%9C+%EA%B0%90%EC%82%AC%ED%84%B02%EA%B8%B8+22" target="_blank" rel="noopener">전남 순천시 감사터2길 22</a></dd>
+          <dt>INSTAGRAM</dt><dd><a href="https://www.instagram.com/bin_stagram8832/" target="_blank" rel="noopener">@bin_stagram8832</a></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+const P = [{"name": "2026 순천 푸드앤아트페스티벌 — 메인 사이니지", "caption": "로터리 앞 메인 사이니지. 가로 10m 'FOOD ART' 글자를\n음식을 나르던 밀크박스로 쌓았습니다.\n밤에는 흰 박스에만 조명을 넣어 글자가 떠오르게 했습니다.", "main": "img/p104_00.jpg", "mw": 1200, "mh": 674, "items": [{"type": "image", "src": "img/p104_00.jpg", "thumb": "img/p104_00.jpg", "w": 1200, "h": 674}, {"type": "video", "src": "vid/p104_01.mp4", "poster": "img/p104_01_poster.jpg"}, {"type": "image", "src": "img/p104_02.jpg", "thumb": "img/p104_02.jpg", "w": 1200, "h": 674}, {"type": "video", "src": "vid/p104_03.mp4", "poster": "img/p104_03_poster.jpg"}, {"type": "image", "src": "img/p104_04.jpg", "thumb": "img/p104_04.jpg", "w": 1200, "h": 676}], "cat": "공간연출", "big": "img/p104_00.jpg", "year": "2026", "date": "2026-10-24"}, {"name": "2026 순천 푸드앤아트페스티벌 — 10주년 포토프레임", "caption": "10주년을 기념한 4×3m 스틸 포토프레임.\n배경을 따로 만들지 않고 축제 거리 자체를 프레임에 담았습니다.\n그 안에 서는 순간, 축제 현장이 곧 작품이 됩니다.", "main": "img/p104_05.jpg", "mw": 899, "mh": 1200, "items": [{"type": "image", "src": "img/p104_05.jpg", "thumb": "img/p104_05.jpg", "w": 899, "h": 1200}, {"type": "video", "src": "vid/p104_06.mp4", "poster": "img/p104_06_poster.jpg"}, {"type": "image", "src": "img/p104_07.jpg", "thumb": "img/p104_07.jpg", "w": 899, "h": 1200}, {"type": "video", "src": "vid/p104_08.mp4", "poster": "img/p104_08_poster.jpg"}], "cat": "공간연출", "big": "img/p104_05.jpg", "year": "2026", "date": "2026-10-24"}, {"name": "2026 순천 푸드앤아트페스티벌 — 초록 식탁 포토존", "caption": "축제 거리 한가운데 세운 초록 식탁 포토존.\n벽과 식탁, 의자, 그릇과 음식까지 한 가지 초록으로 맞춰\n앉는 순간 축제의 한 장면이 되도록 했습니다.", "main": "img/p104_09.jpg", "mw": 1080, "mh": 1250, "items": [{"type": "image", "src": "img/p104_09.jpg", "thumb": "img/p104_09.jpg", "w": 1080, "h": 1250}], "cat": "공간연출", "big": "img/p104_09.jpg", "year": "2026", "date": "2026-10-24"}, {"name": "새와구름", "caption": "빈티지한 벽돌 위에\n새와 구름 얹기.", "main": "img/p105_00.jpg", "mw": 1198, "mh": 1200, "items": [{"type": "image", "src": "img/p105_00.jpg", "thumb": "img/p105_00.jpg", "w": 1198, "h": 1200}, {"type": "image", "src": "img/p105_01.jpg", "thumb": "img/p105_01.jpg", "w": 1199, "h": 1200}, {"type": "video", "src": "vid/p105_02.mp4", "poster": "img/p105_02_poster.jpg"}, {"type": "video", "src": "vid/p105_03.mp4", "poster": "img/p105_03_poster.jpg"}], "cat": "외부간판", "big": "img/p105_00.jpg", "year": "2026", "date": "2026-09-22"}, {"name": "자향", "caption": "크기에 맞춰 방법을 고르고 제약을 이겨내면 더 예쁜 간판이 나옵니다.\n입구 가벽에는 짙은 배경 위에 은은한 빛으로 자향의 이름을 새겼습니다. 여수.", "main": "img/p106_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p106_00.jpg", "thumb": "img/p106_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p106_01.jpg", "thumb": "img/p106_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p106_02.jpg", "thumb": "img/p106_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p106_03.jpg", "thumb": "img/p106_03.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p106_04.jpg", "thumb": "img/p106_04.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p106_05.jpg", "thumb": "img/p106_05.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p106_06.jpg", "thumb": "img/p106_06.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p106_07.jpg", "thumb": "img/p106_07.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p106_08.jpg", "thumb": "img/p106_08.jpg", "w": 900, "h": 1200}], "cat": "외부간판", "big": "img/p106_00.jpg", "year": "2026", "date": "2026-09-22"}, {"name": "리드업영어전문학원", "caption": "기본 채널간판에도\n디테일을 살려서. 광양.", "main": "img/p107_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p107_00.jpg", "thumb": "img/p107_00.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p107_00.jpg", "year": "2026", "date": "2026-09-22"}, {"name": "몽크", "caption": "거친 벽돌 벽에 맞춰 장식보다 절제를.\n인물은 판화 같은 선화로 그려 재즈 바의 차분한 분위기를 살렸습니다.", "main": "img/p108_00.jpg", "mw": 987, "mh": 1200, "items": [{"type": "image", "src": "img/p108_00.jpg", "thumb": "img/p108_00.jpg", "w": 987, "h": 1200}, {"type": "image", "src": "img/p108_01.jpg", "thumb": "img/p108_01.jpg", "w": 987, "h": 1200}, {"type": "image", "src": "img/p108_02.jpg", "thumb": "img/p108_02.jpg", "w": 986, "h": 1200}, {"type": "image", "src": "img/p108_03.jpg", "thumb": "img/p108_03.jpg", "w": 987, "h": 1200}], "cat": "외부간판", "big": "img/p108_00.jpg", "year": "2026", "date": "2026-09-08"}, {"name": "전남도립미술관", "caption": "한국·프랑스 수교 140주년 특별전\n〈두 도시, 하나의 불꽃〉 전시 사이니지 제작·시공.", "main": "img/p109_00.jpg", "mw": 1200, "mh": 676, "items": [{"type": "image", "src": "img/p109_00.jpg", "thumb": "img/p109_00.jpg", "w": 1200, "h": 676}, {"type": "image", "src": "img/p109_01.jpg", "thumb": "img/p109_01.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p109_02.jpg", "thumb": "img/p109_02.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p109_03.jpg", "thumb": "img/p109_03.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p109_04.jpg", "thumb": "img/p109_04.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p109_05.jpg", "thumb": "img/p109_05.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p109_06.jpg", "thumb": "img/p109_06.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p109_07.jpg", "thumb": "img/p109_07.jpg", "w": 1200, "h": 675}], "cat": "전시사인", "big": "img/p109_00.jpg", "year": "2026", "date": "2026-09-08"}, {"name": "고래스시", "caption": "간판 면적이 넓다면 무조건 크게보다\n매장의 아이덴티티가 드러나게 연출하기. 순천.", "main": "img/p110_00.jpg", "mw": 1200, "mh": 957, "items": [{"type": "image", "src": "img/p110_00.jpg", "thumb": "img/p110_00.jpg", "w": 1200, "h": 957}, {"type": "image", "src": "img/p110_01.jpg", "thumb": "img/p110_01.jpg", "w": 1200, "h": 957}, {"type": "video", "src": "vid/p110_02.mp4", "poster": "img/p110_02_poster.jpg"}], "cat": "외부간판", "big": "img/p110_00.jpg", "year": "2026", "date": "2026-09-08"}, {"name": "디엔드헤어", "caption": "화이트로 도장해야\n티가 나고 예쁩니다. 무안 남악신도시.", "main": "img/p111_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p111_00.jpg", "thumb": "img/p111_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p111_01.jpg", "thumb": "img/p111_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p111_02.jpg", "thumb": "img/p111_02.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p111_00.jpg", "year": "2026", "date": "2026-09-08"}, {"name": "순천대학교 스타트업 스튜디오", "caption": "카운터에 행잉 간판을 달아\n공간 전체의 느낌을 살렸습니다.\nDesigned by @xx.big_bro.xx", "main": "img/p06_01.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p06_01.jpg", "thumb": "img/p06_01.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p06_00.jpg", "thumb": "img/p06_00.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p06_02.jpg", "thumb": "img/p06_02.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p06_03.jpg", "thumb": "img/p06_03.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p06_04.jpg", "thumb": "img/p06_04.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p06_05.jpg", "thumb": "img/p06_05.jpg", "w": 900, "h": 1200}], "cat": "실내사인", "big": "img/p06_01.jpg", "year": "2026", "date": "2026-08-07"}, {"name": "온결", "caption": "무조건 힘을 주기보다\n밸런스를 잘 맞추는 것.\n그게 예쁜 사이니지입니다.", "main": "img/p11_03.jpg", "mw": 1200, "mh": 872, "items": [{"type": "image", "src": "img/p11_03.jpg", "thumb": "img/p11_03.jpg", "w": 1200, "h": 872}, {"type": "image", "src": "img/p11_00.jpg", "thumb": "img/p11_00.jpg", "w": 1200, "h": 871}, {"type": "image", "src": "img/p11_01.jpg", "thumb": "img/p11_01.jpg", "w": 1200, "h": 872}, {"type": "image", "src": "img/p11_02.jpg", "thumb": "img/p11_02.jpg", "w": 1200, "h": 872}], "cat": "외부간판", "big": "img/p11_03.jpg", "year": "2026", "date": "2026-07-21"}, {"name": "우아미헤어", "caption": "같은 방식의 간판이라도\n보이는 데서 분명히 차이가 납니다.\n내부 사이니지는 벽면 크기와 소재, 구성을 모두 보고 정합니다.", "main": "img/p13_02.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p13_02.jpg", "thumb": "img/p13_02.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p13_00.jpg", "thumb": "img/p13_00.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p13_01.jpg", "thumb": "img/p13_01.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p13_03.jpg", "thumb": "img/p13_03.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p13_04.jpg", "thumb": "img/p13_04.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p13_05.jpg", "thumb": "img/p13_05.jpg", "w": 900, "h": 1200}], "cat": "외부간판", "big": "img/p13_02.jpg", "year": "2026", "date": "2026-06-20"}, {"name": "월광오토비전", "caption": "사진만큼 직관적인 건 없죠.\n굳이 칸을 나누지 않았습니다.", "main": "img/p15_00.jpg", "mw": 1200, "mh": 723, "items": [{"type": "image", "src": "img/p15_00.jpg", "thumb": "img/p15_00.jpg", "w": 1200, "h": 723}, {"type": "video", "src": "vid/p15_01.mp4", "poster": "img/p15_01_poster.jpg"}, {"type": "image", "src": "img/p15_02.jpg", "thumb": "img/p15_02.jpg", "w": 1200, "h": 723}, {"type": "image", "src": "img/p15_03.jpg", "thumb": "img/p15_03.jpg", "w": 1200, "h": 723}], "cat": "외부간판", "big": "img/p15_00.jpg", "year": "2026", "date": "2026-06-20"}, {"name": "가치커피", "caption": "가치커피의 가치관을 담은 사이니지.\n역시 작은 게 더 손이 많이 갑니다.", "main": "img/p00_01.jpg", "mw": 901, "mh": 1200, "items": [{"type": "image", "src": "img/p00_01.jpg", "thumb": "img/p00_01.jpg", "w": 901, "h": 1200}, {"type": "video", "src": "vid/p00_00.mp4", "poster": "img/p00_00_poster.jpg"}, {"type": "video", "src": "vid/p00_02.mp4", "poster": "img/p00_02_poster.jpg"}, {"type": "image", "src": "img/p00_03.jpg", "thumb": "img/p00_03.jpg", "w": 901, "h": 1200}, {"type": "image", "src": "img/p00_04.jpg", "thumb": "img/p00_04.jpg", "w": 901, "h": 1200}, {"type": "image", "src": "img/p00_05.jpg", "thumb": "img/p00_05.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p00_06.jpg", "thumb": "img/p00_06.jpg", "w": 901, "h": 1200}], "cat": "실내사인", "big": "img/p00_01.jpg", "year": "2026", "date": "2026-06-19"}, {"name": "모이핀", "caption": "모이핀 시티 메인카운터 사이니지.\n깔끔하지만 임팩트 있게.", "main": "img/p02_01.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p02_01.jpg", "thumb": "img/p02_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p02_00.jpg", "thumb": "img/p02_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p02_02.jpg", "thumb": "img/p02_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p02_03.jpg", "thumb": "img/p02_03.jpg", "w": 1200, "h": 1200}], "cat": "실내사인", "big": "img/p02_01.jpg", "year": "2026", "date": "2026-06-18"}, {"name": "오로라 전자담배", "caption": "같은 소재를 각각 다른 방법으로 시공해\n일체감과 임팩트를 동시에 챙겼습니다.", "main": "img/p09_04.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p09_04.jpg", "thumb": "img/p09_04.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p09_00.jpg", "thumb": "img/p09_00.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p09_01.jpg", "thumb": "img/p09_01.jpg", "w": 720, "h": 960}, {"type": "video", "src": "vid/p09_02.mp4", "poster": "img/p09_02_poster.jpg"}, {"type": "image", "src": "img/p09_03.jpg", "thumb": "img/p09_03.jpg", "w": 900, "h": 1200}, {"type": "video", "src": "vid/p09_05.mp4", "poster": "img/p09_05_poster.jpg"}], "cat": "실내사인", "big": "img/p09_04.jpg", "year": "2026", "date": "2026-04-12"}, {"name": "간빠레니카상", "caption": "플렉스 간판에도\n일본 느낌을 잔뜩 넣었습니다. 여수분점.", "main": "img/p01_06.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p01_06.jpg", "thumb": "img/p01_06.jpg", "w": 900, "h": 1200}, {"type": "video", "src": "vid/p01_00.mp4", "poster": "img/p01_00_poster.jpg"}, {"type": "video", "src": "vid/p01_01.mp4", "poster": "img/p01_01_poster.jpg"}, {"type": "video", "src": "vid/p01_02.mp4", "poster": "img/p01_02_poster.jpg"}, {"type": "image", "src": "img/p01_03.jpg", "thumb": "img/p01_03.jpg", "w": 720, "h": 960}, {"type": "video", "src": "vid/p01_04.mp4", "poster": "img/p01_04_poster.jpg"}, {"type": "video", "src": "vid/p01_05.mp4", "poster": "img/p01_05_poster.jpg"}], "cat": "외부간판", "big": "img/p01_06.jpg", "year": "2026", "date": "2026-04-02"}, {"name": "여수MBC", "caption": "여수MBC 인터뷰월 제작·시공.", "main": "img/p08_03.jpg", "mw": 1200, "mh": 675, "items": [{"type": "image", "src": "img/p08_03.jpg", "thumb": "img/p08_03.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p08_00.jpg", "thumb": "img/p08_00.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p08_01.jpg", "thumb": "img/p08_01.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p08_02.jpg", "thumb": "img/p08_02.jpg", "w": 1200, "h": 675}], "cat": "공간연출", "big": "img/p08_03.jpg", "year": "2026", "date": "2026-04-02"}, {"name": "몰트바여수", "caption": "느낌을 살리는 데는\n네온을 이길 게 없죠.", "main": "img/p03_02.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p03_02.jpg", "thumb": "img/p03_02.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p03_00.jpg", "thumb": "img/p03_00.jpg", "w": 720, "h": 960}, {"type": "video", "src": "vid/p03_01.mp4", "poster": "img/p03_01_poster.jpg"}], "cat": "네온사인", "big": "img/p03_02.jpg", "year": "2026", "date": "2026-03-01"}, {"name": "무유PT", "caption": "특별한 소재가 아니어도\n폰트 구성만으로 충분합니다.\n그럴수록 디테일을 더 신경 써야 하고요.", "main": "img/p04_00.jpg", "mw": 1200, "mh": 779, "items": [{"type": "image", "src": "img/p04_00.jpg", "thumb": "img/p04_00.jpg", "w": 1200, "h": 779}, {"type": "image", "src": "img/p04_01.jpg", "thumb": "img/p04_01.jpg", "w": 1200, "h": 779}, {"type": "image", "src": "img/p04_02.jpg", "thumb": "img/p04_02.jpg", "w": 1200, "h": 778}, {"type": "image", "src": "img/p04_03.jpg", "thumb": "img/p04_03.jpg", "w": 1200, "h": 778}, {"type": "image", "src": "img/p04_04.jpg", "thumb": "img/p04_04.jpg", "w": 1200, "h": 778}, {"type": "image", "src": "img/p04_05.jpg", "thumb": "img/p04_05.jpg", "w": 1200, "h": 778}], "cat": "실내사인", "big": "img/p04_00.jpg", "year": "2026", "date": "2026-02-09"}, {"name": "순천만국가정원", "caption": "순천만국가정원 식물원\n카운터와 안내 사이니지 제작.\n안내 사인이 특히 마음에 쏙 듭니다.", "main": "img/p07_08.jpg", "mw": 1200, "mh": 848, "items": [{"type": "image", "src": "img/p07_08.jpg", "thumb": "img/p07_08.jpg", "w": 1200, "h": 848}, {"type": "image", "src": "img/p07_00.jpg", "thumb": "img/p07_00.jpg", "w": 1200, "h": 848}, {"type": "image", "src": "img/p07_01.jpg", "thumb": "img/p07_01.jpg", "w": 1200, "h": 848}, {"type": "image", "src": "img/p07_02.jpg", "thumb": "img/p07_02.jpg", "w": 1200, "h": 848}, {"type": "image", "src": "img/p07_03.jpg", "thumb": "img/p07_03.jpg", "w": 1200, "h": 848}, {"type": "image", "src": "img/p07_04.jpg", "thumb": "img/p07_04.jpg", "w": 1200, "h": 848}, {"type": "image", "src": "img/p07_05.jpg", "thumb": "img/p07_05.jpg", "w": 1200, "h": 848}, {"type": "image", "src": "img/p07_06.jpg", "thumb": "img/p07_06.jpg", "w": 1200, "h": 848}, {"type": "image", "src": "img/p07_07.jpg", "thumb": "img/p07_07.jpg", "w": 1200, "h": 848}, {"type": "image", "src": "img/p07_09.jpg", "thumb": "img/p07_09.jpg", "w": 1200, "h": 848}, {"type": "image", "src": "img/p07_10.jpg", "thumb": "img/p07_10.jpg", "w": 1200, "h": 848}], "cat": "안내사인", "big": "img/p07_08.jpg", "year": "2026", "date": "2026-02-09"}, {"name": "온유무브먼트", "caption": "간판이 부담스럽다면\n윈도우 시트만으로도 충분합니다.", "main": "img/p12_01.jpg", "mw": 1200, "mh": 675, "items": [{"type": "image", "src": "img/p12_01.jpg", "thumb": "img/p12_01.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p12_00.jpg", "thumb": "img/p12_00.jpg", "w": 1200, "h": 675}], "cat": "외부간판", "big": "img/p12_01.jpg", "year": "2026", "date": "2026-02-09"}, {"name": "잔술", "caption": "조용한 비스트로에\n그에 맞는 사이니지.", "main": "img/p16_01.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p16_01.jpg", "thumb": "img/p16_01.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p16_00.jpg", "thumb": "img/p16_00.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p16_02.jpg", "thumb": "img/p16_02.jpg", "w": 900, "h": 1200}], "cat": "입간판", "big": "img/p16_01.jpg", "year": "2026", "date": "2026-02-09"}, {"name": "제이원치과", "caption": "순천 제이원치과\n외부 사이니지 제작·시공.", "main": "img/p18_04.jpg", "mw": 1200, "mh": 690, "items": [{"type": "image", "src": "img/p18_04.jpg", "thumb": "img/p18_04.jpg", "w": 1200, "h": 690}, {"type": "image", "src": "img/p18_00.jpg", "thumb": "img/p18_00.jpg", "w": 1200, "h": 690}, {"type": "image", "src": "img/p18_01.jpg", "thumb": "img/p18_01.jpg", "w": 1200, "h": 690}, {"type": "image", "src": "img/p18_02.jpg", "thumb": "img/p18_02.jpg", "w": 1200, "h": 690}, {"type": "image", "src": "img/p18_03.jpg", "thumb": "img/p18_03.jpg", "w": 1200, "h": 690}, {"type": "image", "src": "img/p18_05.jpg", "thumb": "img/p18_05.jpg", "w": 1200, "h": 690}, {"type": "image", "src": "img/p18_06.jpg", "thumb": "img/p18_06.jpg", "w": 1104, "h": 828}, {"type": "image", "src": "img/p18_07.jpg", "thumb": "img/p18_07.jpg", "w": 1200, "h": 690}, {"type": "image", "src": "img/p18_08.jpg", "thumb": "img/p18_08.jpg", "w": 1200, "h": 690}], "cat": "외부간판", "big": "img/p18_04.jpg", "year": "2026", "date": "2026-02-09"}, {"name": "키코", "caption": "심플하지만\n허전하지 않게.", "main": "img/p20_00.jpg", "mw": 1200, "mh": 675, "items": [{"type": "image", "src": "img/p20_00.jpg", "thumb": "img/p20_00.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p20_01.jpg", "thumb": "img/p20_01.jpg", "w": 1200, "h": 675}], "cat": "외부간판", "big": "img/p20_00.jpg", "year": "2026", "date": "2026-02-09"}, {"name": "차수학", "caption": "차수학 내부 월텍스트 작업.\n차수학만 보이도록 공을 들였습니다.\n버틴 자가 1등급!", "main": "img/p19_05.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p19_05.jpg", "thumb": "img/p19_05.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p19_00.jpg", "thumb": "img/p19_00.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p19_01.jpg", "thumb": "img/p19_01.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p19_02.jpg", "thumb": "img/p19_02.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p19_03.jpg", "thumb": "img/p19_03.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p19_04.jpg", "thumb": "img/p19_04.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p19_06.jpg", "thumb": "img/p19_06.jpg", "w": 900, "h": 1200}], "cat": "실내사인", "big": "img/p19_05.jpg", "year": "2026", "date": "2026-02-06"}, {"name": "원스타임오프", "caption": "은은하게 보이도록 화이트에 화이트.\n비조명 입체문자에\n그냥 백색이 아닌 페인트 도장으로 일체감을 냈습니다.", "main": "img/p14_00.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p14_00.jpg", "thumb": "img/p14_00.jpg", "w": 900, "h": 1200}, {"type": "video", "src": "vid/p14_01.mp4", "poster": "img/p14_01_poster.jpg"}], "cat": "외부간판", "big": "img/p14_00.jpg", "year": "2026", "date": "2026-02-04"}, {"name": "선양짚", "caption": "외부 대형 파나플렉스 간판 제작·설치.\n순천 신대지구.", "main": "img/p05_03.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p05_03.jpg", "thumb": "img/p05_03.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p05_00.jpg", "thumb": "img/p05_00.jpg", "w": 720, "h": 960}, {"type": "image", "src": "img/p05_01.jpg", "thumb": "img/p05_01.jpg", "w": 900, "h": 1200}, {"type": "video", "src": "vid/p05_02.mp4", "poster": "img/p05_02_poster.jpg"}, {"type": "image", "src": "img/p05_04.jpg", "thumb": "img/p05_04.jpg", "w": 901, "h": 1200}], "cat": "외부간판", "big": "img/p05_03.jpg", "year": "2026", "date": "2026-01-29"}, {"name": "전남도립미술관", "caption": "AI 융복합 전시 〈데이터 사피엔스〉\n전시 사이니지 제작·설치.", "main": "img/p17_06.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p17_06.jpg", "thumb": "img/p17_06.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p17_00.jpg", "thumb": "img/p17_00.jpg", "w": 1200, "h": 1200}, {"type": "video", "src": "vid/p17_01.mp4", "poster": "img/p17_01_poster.jpg"}, {"type": "image", "src": "img/p17_02.jpg", "thumb": "img/p17_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p17_03.jpg", "thumb": "img/p17_03.jpg", "w": 1200, "h": 1200}, {"type": "video", "src": "vid/p17_04.mp4", "poster": "img/p17_04_poster.jpg"}, {"type": "image", "src": "img/p17_05.jpg", "thumb": "img/p17_05.jpg", "w": 1200, "h": 1200}, {"type": "video", "src": "vid/p17_07.mp4", "poster": "img/p17_07_poster.jpg"}], "cat": "전시사인", "big": "img/p17_06.jpg", "year": "2026", "date": "2024-08-20"}, {"name": "오하데이", "caption": "똑같아 보여도\n소재, 방법, 디테일은 다 다릅니다.", "main": "img/p10_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p10_00.jpg", "thumb": "img/p10_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p10_01.jpg", "thumb": "img/p10_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p10_02.jpg", "thumb": "img/p10_02.jpg", "w": 1200, "h": 1200}, {"type": "video", "src": "vid/p10_03.mp4", "poster": "img/p10_03_poster.jpg"}], "cat": "외부간판", "big": "img/p10_00.jpg", "year": "2026", "date": "0000"}, {"name": "마시베이커리", "caption": "이 분위기엔 스텐실만 한 게 없죠.", "main": "img/p24_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p24_00.jpg", "thumb": "img/p24_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p24_01.jpg", "thumb": "img/p24_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p24_02.jpg", "thumb": "img/p24_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p24_03.jpg", "thumb": "img/p24_03.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p24_00.jpg", "year": "2025", "date": "2026-08-09"}, {"name": "카페이음", "caption": "살짝 띄워서 포인트 주기. 담양.", "main": "img/p46_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p46_00.jpg", "thumb": "img/p46_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p46_01.jpg", "thumb": "img/p46_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p46_02.jpg", "thumb": "img/p46_02.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p46_03.jpg", "thumb": "img/p46_03.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p46_04.jpg", "thumb": "img/p46_04.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p46_05.jpg", "thumb": "img/p46_05.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p46_00.jpg", "year": "2025", "date": "2026-07-19"}, {"name": "꽃길", "caption": "무채색 조합으로 확실한 시인성.\n결국엔 위치와 비율 싸움입니다.", "main": "img/p21_00.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p21_00.jpg", "thumb": "img/p21_00.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p21_01.jpg", "thumb": "img/p21_01.jpg", "w": 900, "h": 1200}], "cat": "외부간판", "big": "img/p21_00.jpg", "year": "2025", "date": "2026-07-06"}, {"name": "양와당", "caption": "정원 테라스의 대형 사인.\n뒤쪽 시선을 가려야 해서 크기는 크게, 디자인은 절제된 톤으로.\n앉았을 때 배경처럼 느껴지도록 여백을 두었습니다.", "main": "img/p40_00.jpg", "mw": 1200, "mh": 737, "items": [{"type": "image", "src": "img/p40_00.jpg", "thumb": "img/p40_00.jpg", "w": 1200, "h": 737}, {"type": "image", "src": "img/p40_01.jpg", "thumb": "img/p40_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p40_02.jpg", "thumb": "img/p40_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p40_03.jpg", "thumb": "img/p40_03.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p40_04.jpg", "thumb": "img/p40_04.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p40_05.jpg", "thumb": "img/p40_05.jpg", "w": 1200, "h": 737}], "cat": "공간연출", "big": "img/p40_00.jpg", "year": "2025", "date": "2026-06-26"}, {"name": "육안", "caption": "아크릴 큐브 사인.\n명암이 중요한 로고라 컷팅 시트로 라인을 잡고\n조명은 4000K로 은은하게.", "main": "img/p43_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p43_00.jpg", "thumb": "img/p43_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p43_01.jpg", "thumb": "img/p43_01.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p43_00.jpg", "year": "2025", "date": "2026-06-25"}, {"name": "비엔유", "caption": "타원형 조명 간판과 철재 현판으로\n시인성과 예쁨을 함께.", "main": "img/p31_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p31_00.jpg", "thumb": "img/p31_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p31_01.jpg", "thumb": "img/p31_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p31_02.jpg", "thumb": "img/p31_02.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p31_00.jpg", "year": "2025", "date": "2026-06-14"}, {"name": "모이핀", "caption": "기둥에 간단하게 층별 안내를.\n모이핀 스카이, 여수.", "main": "img/p26_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p26_00.jpg", "thumb": "img/p26_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p26_01.jpg", "thumb": "img/p26_01.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p26_02.jpg", "thumb": "img/p26_02.jpg", "w": 960, "h": 1200}], "cat": "안내사인", "big": "img/p26_00.jpg", "year": "2025", "date": "2026-06-07"}, {"name": "아델라이", "caption": "정사각은 벽에 딱 붙여야\n깔끔하게 떨어집니다.", "main": "img/p38_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p38_00.jpg", "thumb": "img/p38_00.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p38_00.jpg", "year": "2025", "date": "2026-05-22"}, {"name": "테라코브", "caption": "백색 조명 시트로\n낮에도 시인성을 높였습니다.", "main": "img/p47_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p47_00.jpg", "thumb": "img/p47_00.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p47_00.jpg", "year": "2025", "date": "2026-05-16"}, {"name": "차수학", "caption": "이 구역은 차수학.", "main": "img/p44_00.jpg", "mw": 1200, "mh": 738, "items": [{"type": "image", "src": "img/p44_00.jpg", "thumb": "img/p44_00.jpg", "w": 1200, "h": 738}, {"type": "image", "src": "img/p44_01.jpg", "thumb": "img/p44_01.jpg", "w": 1200, "h": 739}, {"type": "image", "src": "img/p44_02.jpg", "thumb": "img/p44_02.jpg", "w": 1200, "h": 739}, {"type": "image", "src": "img/p44_03.jpg", "thumb": "img/p44_03.jpg", "w": 1200, "h": 739}], "cat": "외부간판", "big": "img/p44_00.jpg", "year": "2025", "date": "2025-12-05"}, {"name": "벨라온아트", "caption": "낮에도 밤에도 잘 보이게.", "main": "img/p28_00.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p28_00.jpg", "thumb": "img/p28_00.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p28_01.jpg", "thumb": "img/p28_01.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p28_02.jpg", "thumb": "img/p28_02.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p28_03.jpg", "thumb": "img/p28_03.jpg", "w": 900, "h": 1200}], "cat": "외부간판", "big": "img/p28_00.jpg", "year": "2025", "date": "2025-09-29"}, {"name": "비오헤어스튜디오", "caption": "외부 간판도, 내부 카운터 사인도\n모두 매입으로 깔끔하게. 광양.", "main": "img/p32_00.jpg", "mw": 1200, "mh": 675, "items": [{"type": "image", "src": "img/p32_00.jpg", "thumb": "img/p32_00.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p32_01.jpg", "thumb": "img/p32_01.jpg", "w": 1200, "h": 721}, {"type": "image", "src": "img/p32_02.jpg", "thumb": "img/p32_02.jpg", "w": 1200, "h": 675}], "cat": "외부간판", "big": "img/p32_00.jpg", "year": "2025", "date": "2025-09-29"}, {"name": "스튜디오하백", "caption": "캐노피에는 조명 사인, 외벽에는 금속 플래그.\n깔끔한 마무리.", "main": "img/p37_00.jpg", "mw": 1200, "mh": 771, "items": [{"type": "image", "src": "img/p37_00.jpg", "thumb": "img/p37_00.jpg", "w": 1200, "h": 771}, {"type": "image", "src": "img/p37_01.jpg", "thumb": "img/p37_01.jpg", "w": 1200, "h": 771}, {"type": "image", "src": "img/p37_02.jpg", "thumb": "img/p37_02.jpg", "w": 1200, "h": 771}], "cat": "외부간판", "big": "img/p37_00.jpg", "year": "2025", "date": "2025-09-29"}, {"name": "풍미통닭", "caption": "레트로에는 네온.\n분위기가 애매했던 로고에 네온을 넣었습니다.", "main": "img/p51_00.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p51_00.jpg", "thumb": "img/p51_00.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p51_01.jpg", "thumb": "img/p51_01.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p51_02.jpg", "thumb": "img/p51_02.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p51_03.jpg", "thumb": "img/p51_03.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p51_04.jpg", "thumb": "img/p51_04.jpg", "w": 900, "h": 1200}], "cat": "네온사인", "big": "img/p51_00.jpg", "year": "2025", "date": "2025-09-29"}, {"name": "알리몰리스튜디오", "caption": "누가 봐도 예쁜 에폭시 채널.", "main": "img/p39_00.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p39_00.jpg", "thumb": "img/p39_00.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p39_01.jpg", "thumb": "img/p39_01.jpg", "w": 720, "h": 960}], "cat": "외부간판", "big": "img/p39_00.jpg", "year": "2025", "date": "2025-07-10"}, {"name": "복옥제과소", "caption": "오랜만에 클래식하게.\n옛 금성당은 살리고, 지금은 복옥제과소.", "main": "img/p29_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p29_00.jpg", "thumb": "img/p29_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p29_01.jpg", "thumb": "img/p29_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p29_02.jpg", "thumb": "img/p29_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p29_03.jpg", "thumb": "img/p29_03.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p29_04.jpg", "thumb": "img/p29_04.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p29_05.jpg", "thumb": "img/p29_05.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p29_00.jpg", "year": "2025", "date": "2025-07-08"}, {"name": "몬스터베이글", "caption": "요술봉 같은 지주간판.", "main": "img/p27_00.jpg", "mw": 900, "mh": 1200, "items": [{"type": "image", "src": "img/p27_00.jpg", "thumb": "img/p27_00.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p27_01.jpg", "thumb": "img/p27_01.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p27_02.jpg", "thumb": "img/p27_02.jpg", "w": 900, "h": 1200}, {"type": "image", "src": "img/p27_03.jpg", "thumb": "img/p27_03.jpg", "w": 900, "h": 1200}], "cat": "외부간판", "big": "img/p27_00.jpg", "year": "2025", "date": "2025-07-01"}, {"name": "브릭디자인", "caption": "포스터형 디자인 간판.\n차량 통행이 많은 자리라 이미지 중심으로 구성하고\n조명을 넣어 밤에도 잘 보이게 했습니다.", "main": "img/p30_00.jpg", "mw": 959, "mh": 1200, "items": [{"type": "image", "src": "img/p30_00.jpg", "thumb": "img/p30_00.jpg", "w": 959, "h": 1200}, {"type": "image", "src": "img/p30_01.jpg", "thumb": "img/p30_01.jpg", "w": 959, "h": 1200}, {"type": "image", "src": "img/p30_02.jpg", "thumb": "img/p30_02.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p30_03.jpg", "thumb": "img/p30_03.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p30_04.jpg", "thumb": "img/p30_04.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p30_05.jpg", "thumb": "img/p30_05.jpg", "w": 960, "h": 1200}], "cat": "외부간판", "big": "img/p30_00.jpg", "year": "2025", "date": "2025-05-26"}, {"name": "삼거리포차", "caption": "레트로 분위기를 살리려고 빨강 LED를 썼습니다.\n포인트가 아니라 전체 무드로.", "main": "img/p33_00.jpg", "mw": 1200, "mh": 675, "items": [{"type": "image", "src": "img/p33_00.jpg", "thumb": "img/p33_00.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p33_01.jpg", "thumb": "img/p33_01.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p33_02.jpg", "thumb": "img/p33_02.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p33_03.jpg", "thumb": "img/p33_03.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p33_04.jpg", "thumb": "img/p33_04.jpg", "w": 1200, "h": 675}], "cat": "외부간판", "big": "img/p33_00.jpg", "year": "2025", "date": "2025-05-26"}, {"name": "오늘도헬스", "caption": "2층 전면 외부 사인.\n상호만으로는 간판이 너무 커져서 라인 조명을 메인으로 잡고\n모서리에 내용을 배치해 리듬을 만들었습니다.", "main": "img/p41_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p41_00.jpg", "thumb": "img/p41_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p41_01.jpg", "thumb": "img/p41_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p41_02.jpg", "thumb": "img/p41_02.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p41_00.jpg", "year": "2025", "date": "2025-05-26"}, {"name": "카페51", "caption": "지나치기 쉬운 건물 지붕에\n어렵게 스텐실 작업을 했습니다.", "main": "img/p45_00.jpg", "mw": 1080, "mh": 810, "items": [{"type": "image", "src": "img/p45_00.jpg", "thumb": "img/p45_00.jpg", "w": 1080, "h": 810}, {"type": "image", "src": "img/p45_01.jpg", "thumb": "img/p45_01.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p45_02.jpg", "thumb": "img/p45_02.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p45_03.jpg", "thumb": "img/p45_03.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p45_04.jpg", "thumb": "img/p45_04.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p45_05.jpg", "thumb": "img/p45_05.jpg", "w": 1200, "h": 675}], "cat": "외부간판", "big": "img/p45_00.jpg", "year": "2025", "date": "2025-04-21"}, {"name": "모이무아", "caption": "일체감을 높여서\n딱 떨어지도록.", "main": "img/p25_00.jpg", "mw": 1012, "mh": 1200, "items": [{"type": "image", "src": "img/p25_00.jpg", "thumb": "img/p25_00.jpg", "w": 1012, "h": 1200}, {"type": "image", "src": "img/p25_01.jpg", "thumb": "img/p25_01.jpg", "w": 1012, "h": 1200}, {"type": "image", "src": "img/p25_02.jpg", "thumb": "img/p25_02.jpg", "w": 1012, "h": 1200}], "cat": "외부간판", "big": "img/p25_00.jpg", "year": "2025", "date": "2025-03-19"}, {"name": "유유스포츠", "caption": "예쁜 빨간색이라\n충분히 포인트가 됩니다.", "main": "img/p42_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p42_00.jpg", "thumb": "img/p42_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p42_01.jpg", "thumb": "img/p42_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p42_02.jpg", "thumb": "img/p42_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p42_03.jpg", "thumb": "img/p42_03.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p42_00.jpg", "year": "2025", "date": "2025-03-19"}, {"name": "퍼스트짐", "caption": "빨강 무광 입체문자 제작·시공.", "main": "img/p49_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p49_00.jpg", "thumb": "img/p49_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p49_01.jpg", "thumb": "img/p49_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p49_02.jpg", "thumb": "img/p49_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p49_03.jpg", "thumb": "img/p49_03.jpg", "w": 1200, "h": 900}, {"type": "image", "src": "img/p49_04.jpg", "thumb": "img/p49_04.jpg", "w": 1200, "h": 900}], "cat": "외부간판", "big": "img/p49_00.jpg", "year": "2025", "date": "2025-03-06"}, {"name": "후리한두피", "caption": "어디에 있어도 시선 집중.\n조명 아닌 척하면서 화려하게.", "main": "img/p52_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p52_00.jpg", "thumb": "img/p52_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p52_01.jpg", "thumb": "img/p52_01.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p52_00.jpg", "year": "2025", "date": "2025-03-06"}, {"name": "네일로영", "caption": "심플하면 잘 보이니까.", "main": "img/p23_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p23_00.jpg", "thumb": "img/p23_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p23_01.jpg", "thumb": "img/p23_01.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p23_00.jpg", "year": "2025", "date": "2025-02-21"}, {"name": "순천명과", "caption": "내용 구성이 좋으면\n충분히 잘 보입니다.", "main": "img/p35_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p35_00.jpg", "thumb": "img/p35_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p35_01.jpg", "thumb": "img/p35_01.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p35_00.jpg", "year": "2025", "date": "2025-02-21"}, {"name": "토스인슈어런스", "caption": "토스 인슈어런스 전남지사\n내부 사이니지 제작·설치.", "main": "img/p48_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p48_00.jpg", "thumb": "img/p48_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p48_01.jpg", "thumb": "img/p48_01.jpg", "w": 1200, "h": 1200}], "cat": "실내사인", "big": "img/p48_00.jpg", "year": "2025", "date": "2025-01-14"}, {"name": "내가 좋아하는 것들 전시", "caption": "〈내가 좋아하는 것들〉 전시 작업.\n결국은 내 만족.", "main": "img/p22_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p22_00.jpg", "thumb": "img/p22_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p22_01.jpg", "thumb": "img/p22_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p22_02.jpg", "thumb": "img/p22_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p22_03.jpg", "thumb": "img/p22_03.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p22_04.jpg", "thumb": "img/p22_04.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p22_05.jpg", "thumb": "img/p22_05.jpg", "w": 1200, "h": 1200}], "cat": "전시사인", "big": "img/p22_00.jpg", "year": "2025", "date": "0000"}, {"name": "삼산한의원", "caption": "전과 후가 확실한\n윈도우 시트 작업.", "main": "img/p34_00.jpg", "mw": 1200, "mh": 675, "items": [{"type": "image", "src": "img/p34_00.jpg", "thumb": "img/p34_00.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p34_01.jpg", "thumb": "img/p34_01.jpg", "w": 1081, "h": 810}], "cat": "윈도우그래픽", "big": "img/p34_00.jpg", "year": "2025", "date": "0000"}, {"name": "스킨메종드", "caption": "스킨메종드 외부 간판 제작·시공.", "main": "img/p36_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p36_00.jpg", "thumb": "img/p36_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p36_01.jpg", "thumb": "img/p36_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p36_02.jpg", "thumb": "img/p36_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p36_03.jpg", "thumb": "img/p36_03.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p36_04.jpg", "thumb": "img/p36_04.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p36_05.jpg", "thumb": "img/p36_05.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p36_00.jpg", "year": "2025", "date": "0000"}, {"name": "퍼즐커피", "caption": "퍼즐커피 외부 간판 제작·시공.", "main": "img/p50_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p50_00.jpg", "thumb": "img/p50_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p50_01.jpg", "thumb": "img/p50_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p50_02.jpg", "thumb": "img/p50_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p50_03.jpg", "thumb": "img/p50_03.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p50_04.jpg", "thumb": "img/p50_04.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p50_05.jpg", "thumb": "img/p50_05.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p50_00.jpg", "year": "2025", "date": "0000"}, {"name": "육안", "caption": "철재 3면 돌출 간판.\n양면 아니고 3면.", "main": "img/p85_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p85_00.jpg", "thumb": "img/p85_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p85_01.jpg", "thumb": "img/p85_01.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p85_02.jpg", "thumb": "img/p85_02.jpg", "w": 960, "h": 1200}], "cat": "외부간판", "big": "img/p85_00.jpg", "year": "2024", "date": "2026-08-14"}, {"name": "스시훔훔", "caption": "입구엔 묵직하게.\n현판 제작·시공.", "main": "img/p72_00.jpg", "mw": 959, "mh": 1200, "items": [{"type": "image", "src": "img/p72_00.jpg", "thumb": "img/p72_00.jpg", "w": 959, "h": 1200}, {"type": "image", "src": "img/p72_01.jpg", "thumb": "img/p72_01.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p72_02.jpg", "thumb": "img/p72_02.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p72_03.jpg", "thumb": "img/p72_03.jpg", "w": 1200, "h": 901}, {"type": "image", "src": "img/p72_04.jpg", "thumb": "img/p72_04.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p72_05.jpg", "thumb": "img/p72_05.jpg", "w": 960, "h": 1200}], "cat": "외부간판", "big": "img/p72_00.jpg", "year": "2024", "date": "2026-07-21"}, {"name": "애프터눈", "caption": "컬러감 좋고, 예쁘고.", "main": "img/p79_00.jpg", "mw": 1200, "mh": 792, "items": [{"type": "image", "src": "img/p79_00.jpg", "thumb": "img/p79_00.jpg", "w": 1200, "h": 792}], "cat": "외부간판", "big": "img/p79_00.jpg", "year": "2024", "date": "2026-07-19"}, {"name": "아이두테니스", "caption": "카운터 분위기 바꾸기.", "main": "img/p76_00.jpg", "mw": 1200, "mh": 808, "items": [{"type": "image", "src": "img/p76_00.jpg", "thumb": "img/p76_00.jpg", "w": 1200, "h": 808}], "cat": "실내사인", "big": "img/p76_00.jpg", "year": "2024", "date": "2026-07-12"}, {"name": "양와당", "caption": "분위기에 맞게,\n하지만 고급스러움은 놓치지 않기. 양와당 본점.", "main": "img/p80_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p80_00.jpg", "thumb": "img/p80_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p80_01.jpg", "thumb": "img/p80_01.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p80_00.jpg", "year": "2024", "date": "2026-07-05"}, {"name": "비하이브", "caption": "외부 사이니지 리뉴얼.\nBenjamin Moore CAMEL 2165-10.", "main": "img/p69_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p69_00.jpg", "thumb": "img/p69_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p69_01.jpg", "thumb": "img/p69_01.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p69_02.jpg", "thumb": "img/p69_02.jpg", "w": 960, "h": 1200}], "cat": "외부간판", "big": "img/p69_00.jpg", "year": "2024", "date": "2026-07-04"}, {"name": "에도마", "caption": "입간판에도\n매장의 느낌을 한가득.", "main": "img/p81_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p81_00.jpg", "thumb": "img/p81_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p81_01.jpg", "thumb": "img/p81_01.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p81_02.jpg", "thumb": "img/p81_02.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p81_03.jpg", "thumb": "img/p81_03.jpg", "w": 960, "h": 1200}], "cat": "입간판", "big": "img/p81_00.jpg", "year": "2024", "date": "2026-07-03"}, {"name": "토토즐", "caption": "내부 LED 네온사인.\n놀고 싶다, 토토즐.", "main": "img/p99_00.jpg", "mw": 1200, "mh": 674, "items": [{"type": "image", "src": "img/p99_00.jpg", "thumb": "img/p99_00.jpg", "w": 1200, "h": 674}, {"type": "image", "src": "img/p99_01.jpg", "thumb": "img/p99_01.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p99_02.jpg", "thumb": "img/p99_02.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p99_03.jpg", "thumb": "img/p99_03.jpg", "w": 1200, "h": 675}], "cat": "네온사인", "big": "img/p99_00.jpg", "year": "2024", "date": "2026-06-22"}, {"name": "모이핀", "caption": "셔틀버스 안내판부터 층별 안내까지.\n네버엔딩 모이핀.", "main": "img/p65_00.jpg", "mw": 1080, "mh": 1080, "items": [{"type": "image", "src": "img/p65_00.jpg", "thumb": "img/p65_00.jpg", "w": 1080, "h": 1080}, {"type": "image", "src": "img/p65_01.jpg", "thumb": "img/p65_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p65_02.jpg", "thumb": "img/p65_02.jpg", "w": 1200, "h": 900}, {"type": "image", "src": "img/p65_03.jpg", "thumb": "img/p65_03.jpg", "w": 1200, "h": 900}, {"type": "image", "src": "img/p65_04.jpg", "thumb": "img/p65_04.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p65_05.jpg", "thumb": "img/p65_05.jpg", "w": 1200, "h": 1200}], "cat": "안내사인", "big": "img/p65_00.jpg", "year": "2024", "date": "2026-06-18"}, {"name": "레브", "caption": "철재 도장 돌출 간판까지.\n저희가 잘하는 것.", "main": "img/p62_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p62_00.jpg", "thumb": "img/p62_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p62_01.jpg", "thumb": "img/p62_01.jpg", "w": 959, "h": 1200}, {"type": "image", "src": "img/p62_02.jpg", "thumb": "img/p62_02.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p62_03.jpg", "thumb": "img/p62_03.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p62_04.jpg", "thumb": "img/p62_04.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p62_05.jpg", "thumb": "img/p62_05.jpg", "w": 960, "h": 1200}], "cat": "외부간판", "big": "img/p62_00.jpg", "year": "2024", "date": "2026-06-11"}, {"name": "우리무브먼트", "caption": "우리무브먼트 광양점.\n제일 손이 많이 가고 설치도 힘들었던, 그래서 예쁜 간판.", "main": "img/p83_00.jpg", "mw": 1200, "mh": 675, "items": [{"type": "image", "src": "img/p83_00.jpg", "thumb": "img/p83_00.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p83_01.jpg", "thumb": "img/p83_01.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p83_02.jpg", "thumb": "img/p83_02.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p83_03.jpg", "thumb": "img/p83_03.jpg", "w": 1200, "h": 675}], "cat": "외부간판", "big": "img/p83_00.jpg", "year": "2024", "date": "2026-06-06"}, {"name": "광주 신세계백화점", "caption": "광주 신세계백화점\n크리스마스 리스 윈도우그래픽 시공.", "main": "img/p57_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p57_00.jpg", "thumb": "img/p57_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p57_01.jpg", "thumb": "img/p57_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p57_02.jpg", "thumb": "img/p57_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p57_03.jpg", "thumb": "img/p57_03.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p57_04.jpg", "thumb": "img/p57_04.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p57_05.jpg", "thumb": "img/p57_05.jpg", "w": 1200, "h": 1200}], "cat": "윈도우그래픽", "big": "img/p57_00.jpg", "year": "2024", "date": "2026-05-22"}, {"name": "센트럴피트니스", "caption": "내부 스텐실 시공.\n고스펙보다 공간과 문구에 맞는 방식이 먼저입니다.", "main": "img/p71_00.jpg", "mw": 1200, "mh": 746, "items": [{"type": "image", "src": "img/p71_00.jpg", "thumb": "img/p71_00.jpg", "w": 1200, "h": 746}, {"type": "image", "src": "img/p71_01.jpg", "thumb": "img/p71_01.jpg", "w": 1200, "h": 746}], "cat": "실내사인", "big": "img/p71_00.jpg", "year": "2024", "date": "2026-05-14"}, {"name": "아니스", "caption": "위스키가 당기는\n철재 하단 포인트 돌출 간판.", "main": "img/p75_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p75_00.jpg", "thumb": "img/p75_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p75_01.jpg", "thumb": "img/p75_01.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p75_02.jpg", "thumb": "img/p75_02.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p75_03.jpg", "thumb": "img/p75_03.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p75_04.jpg", "thumb": "img/p75_04.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p75_00.jpg", "year": "2024", "date": "2026-04-24"}, {"name": "차수학", "caption": "차수학만 보이도록.", "main": "img/p92_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p92_00.jpg", "thumb": "img/p92_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p92_01.jpg", "thumb": "img/p92_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p92_02.jpg", "thumb": "img/p92_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p92_03.jpg", "thumb": "img/p92_03.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p92_04.jpg", "thumb": "img/p92_04.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p92_00.jpg", "year": "2024", "date": "2026-04-20"}, {"name": "아이엠부동산", "caption": "상가 부자 아이엠부동산,\n컬러도 부자.", "main": "img/p77_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p77_00.jpg", "thumb": "img/p77_00.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p77_00.jpg", "year": "2024", "date": "2026-04-16"}, {"name": "이뤄짐", "caption": "천장 네온은 메쉬에 해야 멋집니다.\n카운터는 인피니티 미러로 마무리. 창원.", "main": "img/p88_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p88_00.jpg", "thumb": "img/p88_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p88_01.jpg", "thumb": "img/p88_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p88_02.jpg", "thumb": "img/p88_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p88_03.jpg", "thumb": "img/p88_03.jpg", "w": 1200, "h": 750}, {"type": "image", "src": "img/p88_04.jpg", "thumb": "img/p88_04.jpg", "w": 1200, "h": 749}, {"type": "image", "src": "img/p88_05.jpg", "thumb": "img/p88_05.jpg", "w": 1200, "h": 749}], "cat": "네온사인", "big": "img/p88_00.jpg", "year": "2024", "date": "2026-04-13"}, {"name": "윤슬", "caption": "돌출 간판보다 확실한\n스탠딩 간판.", "main": "img/p86_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p86_00.jpg", "thumb": "img/p86_00.jpg", "w": 1200, "h": 1200}], "cat": "입간판", "big": "img/p86_00.jpg", "year": "2024", "date": "2026-04-08"}, {"name": "천계산장", "caption": "벽에 포인트를 주고 싶지만\n너무 쨍하지 않게.", "main": "img/p93_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p93_00.jpg", "thumb": "img/p93_00.jpg", "w": 960, "h": 1200}], "cat": "실내사인", "big": "img/p93_00.jpg", "year": "2024", "date": "2026-02-03"}, {"name": "프레모어", "caption": "심플하면서도 눈에 띄게.", "main": "img/p103_00.jpg", "mw": 1025, "mh": 1200, "items": [{"type": "image", "src": "img/p103_00.jpg", "thumb": "img/p103_00.jpg", "w": 1025, "h": 1200}], "cat": "외부간판", "big": "img/p103_00.jpg", "year": "2024", "date": "2026-01-30"}, {"name": "시집가는날 중동점", "caption": "큰 듯 작은 듯,\n하지만 무조건 잘 보이게.", "main": "img/p74_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p74_00.jpg", "thumb": "img/p74_00.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p74_00.jpg", "year": "2024", "date": "2024-12-13"}, {"name": "웨이룸", "caption": "단순하지만 명확하게.", "main": "img/p84_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p84_00.jpg", "thumb": "img/p84_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p84_01.jpg", "thumb": "img/p84_01.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p84_00.jpg", "year": "2024", "date": "2024-12-13"}, {"name": "민뷰티", "caption": "조명 코너 간판 제작·시공.", "main": "img/p66_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p66_00.jpg", "thumb": "img/p66_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p66_01.jpg", "thumb": "img/p66_01.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p66_00.jpg", "year": "2024", "date": "2024-12-03"}, {"name": "건축사사무소 시원", "caption": "입구는 심플하게, 밖에서는 확실하게.\n변색 없도록 고급 시트를 붙여 시인성도 높였습니다.", "main": "img/p56_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p56_00.jpg", "thumb": "img/p56_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p56_01.jpg", "thumb": "img/p56_01.jpg", "w": 960, "h": 1200}], "cat": "외부간판", "big": "img/p56_00.jpg", "year": "2024", "date": "2024-11-13"}, {"name": "가곡동동동주", "caption": "대로변에서 잘 보이도록 크게.\n조명도 식상하지 않게.", "main": "img/p54_00.jpg", "mw": 1200, "mh": 892, "items": [{"type": "image", "src": "img/p54_00.jpg", "thumb": "img/p54_00.jpg", "w": 1200, "h": 892}, {"type": "image", "src": "img/p54_01.jpg", "thumb": "img/p54_01.jpg", "w": 1200, "h": 892}, {"type": "image", "src": "img/p54_02.jpg", "thumb": "img/p54_02.jpg", "w": 1200, "h": 892}, {"type": "image", "src": "img/p54_03.jpg", "thumb": "img/p54_03.jpg", "w": 1200, "h": 892}], "cat": "외부간판", "big": "img/p54_00.jpg", "year": "2024", "date": "2024-10-29"}, {"name": "자연의 연필", "caption": "사진관 자연의 연필.\n시공하고 나서 보는 뿌듯한 앵글.", "main": "img/p89_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p89_00.jpg", "thumb": "img/p89_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p89_01.jpg", "thumb": "img/p89_01.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p89_00.jpg", "year": "2024", "date": "2024-10-29"}, {"name": "다우한의원", "caption": "순천 중앙동 다우한의원 외부 조명 간판.\n크레인으로 옆 건물 옥상까지 올려 끌어올린,\n쉬운 게 하나도 없던 현장.", "main": "img/p59_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p59_00.jpg", "thumb": "img/p59_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p59_01.jpg", "thumb": "img/p59_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p59_02.jpg", "thumb": "img/p59_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p59_03.jpg", "thumb": "img/p59_03.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p59_04.jpg", "thumb": "img/p59_04.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p59_05.jpg", "thumb": "img/p59_05.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p59_00.jpg", "year": "2024", "date": "2024-10-09"}, {"name": "그리드짐", "caption": "제일 잘 보이게, 제일 진하게, 제일 크게.\n경기도 화성 그리드짐.", "main": "img/p58_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p58_00.jpg", "thumb": "img/p58_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p58_01.jpg", "thumb": "img/p58_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p58_02.jpg", "thumb": "img/p58_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p58_03.jpg", "thumb": "img/p58_03.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p58_00.jpg", "year": "2024", "date": "2024-10-07"}, {"name": "첨미", "caption": "빨강 글씨에는 빨강 LED.\n입구엔 골드 현판으로 중심을 잡았습니다.", "main": "img/p94_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p94_00.jpg", "thumb": "img/p94_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p94_01.jpg", "thumb": "img/p94_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p94_02.jpg", "thumb": "img/p94_02.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p94_03.jpg", "thumb": "img/p94_03.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p94_04.jpg", "thumb": "img/p94_04.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p94_00.jpg", "year": "2024", "date": "2024-10-07"}, {"name": "마루이호시", "caption": "딱 붙는 게 싫다면\n슬쩍 띄우기.", "main": "img/p63_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p63_00.jpg", "thumb": "img/p63_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p63_01.jpg", "thumb": "img/p63_01.jpg", "w": 960, "h": 1200}], "cat": "외부간판", "big": "img/p63_00.jpg", "year": "2024", "date": "2024-09-12"}, {"name": "파스텔모텔", "caption": "몰입시킬 때는\n이것만 한 게 없죠.", "main": "img/p100_00.jpg", "mw": 1200, "mh": 675, "items": [{"type": "image", "src": "img/p100_00.jpg", "thumb": "img/p100_00.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p100_01.jpg", "thumb": "img/p100_01.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p100_02.jpg", "thumb": "img/p100_02.jpg", "w": 1200, "h": 675}], "cat": "외부간판", "big": "img/p100_00.jpg", "year": "2024", "date": "2024-09-04"}, {"name": "퍼피숑", "caption": "무난한 라운드 박스형 간판.", "main": "img/p101_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p101_00.jpg", "thumb": "img/p101_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p101_01.jpg", "thumb": "img/p101_01.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p101_00.jpg", "year": "2024", "date": "2024-09-04"}, {"name": "전남도립미술관", "caption": "2024 전남·경남 청년작가 교류전\n월텍스트 외 제작·시공.", "main": "img/p90_00.jpg", "mw": 1200, "mh": 677, "items": [{"type": "image", "src": "img/p90_00.jpg", "thumb": "img/p90_00.jpg", "w": 1200, "h": 677}, {"type": "image", "src": "img/p90_01.jpg", "thumb": "img/p90_01.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p90_02.jpg", "thumb": "img/p90_02.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p90_03.jpg", "thumb": "img/p90_03.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p90_04.jpg", "thumb": "img/p90_04.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p90_05.jpg", "thumb": "img/p90_05.jpg", "w": 1200, "h": 682}], "cat": "전시사인", "big": "img/p90_00.jpg", "year": "2024", "date": "2024-08-20"}, {"name": "케어키즈존", "caption": "스탠딩 사인의 좋은 예.\n케어키즈존 안내 사인 제작.", "main": "img/p97_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p97_00.jpg", "thumb": "img/p97_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p97_01.jpg", "thumb": "img/p97_01.jpg", "w": 960, "h": 1200}], "cat": "안내사인", "big": "img/p97_00.jpg", "year": "2024", "date": "2024-07-26"}, {"name": "빈", "caption": "웰컴보드로 입구 공간 확보하기.", "main": "img/p70_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p70_00.jpg", "thumb": "img/p70_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p70_01.jpg", "thumb": "img/p70_01.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p70_02.jpg", "thumb": "img/p70_02.jpg", "w": 1200, "h": 882}, {"type": "image", "src": "img/p70_03.jpg", "thumb": "img/p70_03.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p70_04.jpg", "thumb": "img/p70_04.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p70_05.jpg", "thumb": "img/p70_05.jpg", "w": 1200, "h": 882}], "cat": "입간판", "big": "img/p70_00.jpg", "year": "2024", "date": "2024-07-18"}, {"name": "가치커피", "caption": "여러모로 매력적인 입간판.", "main": "img/p55_00.jpg", "mw": 1157, "mh": 1200, "items": [{"type": "image", "src": "img/p55_00.jpg", "thumb": "img/p55_00.jpg", "w": 1157, "h": 1200}, {"type": "image", "src": "img/p55_01.jpg", "thumb": "img/p55_01.jpg", "w": 1157, "h": 1200}, {"type": "image", "src": "img/p55_02.jpg", "thumb": "img/p55_02.jpg", "w": 1157, "h": 1200}, {"type": "image", "src": "img/p55_03.jpg", "thumb": "img/p55_03.jpg", "w": 960, "h": 1200}], "cat": "입간판", "big": "img/p55_00.jpg", "year": "2024", "date": "2024-07-05"}, {"name": "주주브로우", "caption": "빈티지엔 복고 프레임 조명 간판.", "main": "img/p91_00.jpg", "mw": 1080, "mh": 1080, "items": [{"type": "image", "src": "img/p91_00.jpg", "thumb": "img/p91_00.jpg", "w": 1080, "h": 1080}, {"type": "image", "src": "img/p91_01.jpg", "thumb": "img/p91_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p91_02.jpg", "thumb": "img/p91_02.jpg", "w": 1080, "h": 1080}, {"type": "image", "src": "img/p91_03.jpg", "thumb": "img/p91_03.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p91_04.jpg", "thumb": "img/p91_04.jpg", "w": 1080, "h": 1079}], "cat": "외부간판", "big": "img/p91_00.jpg", "year": "2024", "date": "2024-07-05"}, {"name": "카페시브레", "caption": "스텐실 간판, 돌출 간판, 행잉 간판.\n도형이가 새로 시작한 카페.", "main": "img/p95_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p95_00.jpg", "thumb": "img/p95_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p95_01.jpg", "thumb": "img/p95_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p95_02.jpg", "thumb": "img/p95_02.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p95_00.jpg", "year": "2024", "date": "2024-06-27"}, {"name": "오오타일", "caption": "전광형 박스 간판.\n지나가면서도 로고가 잘 보이도록.", "main": "img/p82_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p82_00.jpg", "thumb": "img/p82_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p82_01.jpg", "thumb": "img/p82_01.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p82_00.jpg", "year": "2024", "date": "2024-06-04"}, {"name": "포시즌팬트리", "caption": "포인트 컬러 Benjamin Moore Sunflower.\n손이 많이 갈수록 어김없이 예쁩니다.", "main": "img/p102_00.jpg", "mw": 1200, "mh": 675, "items": [{"type": "image", "src": "img/p102_00.jpg", "thumb": "img/p102_00.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p102_01.jpg", "thumb": "img/p102_01.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p102_02.jpg", "thumb": "img/p102_02.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p102_03.jpg", "thumb": "img/p102_03.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p102_04.jpg", "thumb": "img/p102_04.jpg", "w": 1200, "h": 675}, {"type": "image", "src": "img/p102_05.jpg", "thumb": "img/p102_05.jpg", "w": 1200, "h": 675}], "cat": "외부간판", "big": "img/p102_00.jpg", "year": "2024", "date": "2024-06-04"}, {"name": "xx신드롬", "caption": "신드롬의 S, 스텐실의 S.", "main": "img/p53_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p53_00.jpg", "thumb": "img/p53_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p53_01.jpg", "thumb": "img/p53_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p53_02.jpg", "thumb": "img/p53_02.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p53_00.jpg", "year": "2024", "date": "2024-05-24"}, {"name": "단봄", "caption": "포인트 컬러 BT7033.\n비조명 입체문자지만 확실하게.", "main": "img/p60_00.jpg", "mw": 1200, "mh": 1200, "items": [{"type": "image", "src": "img/p60_00.jpg", "thumb": "img/p60_00.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p60_01.jpg", "thumb": "img/p60_01.jpg", "w": 1200, "h": 1200}, {"type": "image", "src": "img/p60_02.jpg", "thumb": "img/p60_02.jpg", "w": 1200, "h": 1200}], "cat": "외부간판", "big": "img/p60_00.jpg", "year": "2024", "date": "2024-05-24"}, {"name": "바이넛", "caption": "얼마나 밝은지. 고흥 바이넛.", "main": "img/p67_00.jpg", "mw": 1200, "mh": 900, "items": [{"type": "image", "src": "img/p67_00.jpg", "thumb": "img/p67_00.jpg", "w": 1200, "h": 900}, {"type": "image", "src": "img/p67_01.jpg", "thumb": "img/p67_01.jpg", "w": 1200, "h": 900}, {"type": "image", "src": "img/p67_02.jpg", "thumb": "img/p67_02.jpg", "w": 1200, "h": 900}, {"type": "image", "src": "img/p67_03.jpg", "thumb": "img/p67_03.jpg", "w": 1200, "h": 900}, {"type": "image", "src": "img/p67_04.jpg", "thumb": "img/p67_04.jpg", "w": 1200, "h": 900}], "cat": "외부간판", "big": "img/p67_00.jpg", "year": "2024", "date": "2024-05-04"}, {"name": "비마인스튜디오", "caption": "작지만 충분히 제 역할을 하도록.", "main": "img/p68_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p68_00.jpg", "thumb": "img/p68_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p68_01.jpg", "thumb": "img/p68_01.jpg", "w": 960, "h": 1200}], "cat": "외부간판", "big": "img/p68_00.jpg", "year": "2024", "date": "2024-05-03"}, {"name": "안녕그림아", "caption": "미술학원이니까.\n디자인 실사 시트 작업.", "main": "img/p78_00.jpg", "mw": 1200, "mh": 765, "items": [{"type": "image", "src": "img/p78_00.jpg", "thumb": "img/p78_00.jpg", "w": 1200, "h": 765}, {"type": "image", "src": "img/p78_01.jpg", "thumb": "img/p78_01.jpg", "w": 1200, "h": 899}, {"type": "image", "src": "img/p78_02.jpg", "thumb": "img/p78_02.jpg", "w": 1200, "h": 765}], "cat": "윈도우그래픽", "big": "img/p78_00.jpg", "year": "2024", "date": "2024-05-02"}, {"name": "모디프스튜디오", "caption": "기존 틀을 써야 하는 제약에 맞춰\n존재감 확실한 라운드로.", "main": "img/p64_00.jpg", "mw": 1200, "mh": 831, "items": [{"type": "image", "src": "img/p64_00.jpg", "thumb": "img/p64_00.jpg", "w": 1200, "h": 831}, {"type": "image", "src": "img/p64_01.jpg", "thumb": "img/p64_01.jpg", "w": 1200, "h": 831}, {"type": "image", "src": "img/p64_02.jpg", "thumb": "img/p64_02.jpg", "w": 960, "h": 1200}], "cat": "외부간판", "big": "img/p64_00.jpg", "year": "2024", "date": "2024-05-01"}, {"name": "스톤짐", "caption": "심플하지만\n최대한 무게감이 느껴지게.", "main": "img/p73_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p73_00.jpg", "thumb": "img/p73_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p73_01.jpg", "thumb": "img/p73_01.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p73_02.jpg", "thumb": "img/p73_02.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p73_03.jpg", "thumb": "img/p73_03.jpg", "w": 1008, "h": 1200}], "cat": "외부간판", "big": "img/p73_00.jpg", "year": "2024", "date": "2024-04-29"}, {"name": "이룸", "caption": "내부 도장 아크릴 시공.", "main": "img/p87_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p87_00.jpg", "thumb": "img/p87_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p87_01.jpg", "thumb": "img/p87_01.jpg", "w": 960, "h": 1200}], "cat": "실내사인", "big": "img/p87_00.jpg", "year": "2024", "date": "2024-04-28"}, {"name": "담다디담다디담", "caption": "6미터 스텐실.", "main": "img/p61_00.jpg", "mw": 1200, "mh": 673, "items": [{"type": "image", "src": "img/p61_00.jpg", "thumb": "img/p61_00.jpg", "w": 1200, "h": 673}, {"type": "image", "src": "img/p61_01.jpg", "thumb": "img/p61_01.jpg", "w": 1200, "h": 674}, {"type": "image", "src": "img/p61_02.jpg", "thumb": "img/p61_02.jpg", "w": 1200, "h": 673}, {"type": "image", "src": "img/p61_03.jpg", "thumb": "img/p61_03.jpg", "w": 1078, "h": 809}], "cat": "외부간판", "big": "img/p61_00.jpg", "year": "2024", "date": "2024-04-22"}, {"name": "칸티나 낙코", "caption": "칸티나 낙코 외부 간판 제작·시공.", "main": "img/p96_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p96_00.jpg", "thumb": "img/p96_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p96_01.jpg", "thumb": "img/p96_01.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p96_02.jpg", "thumb": "img/p96_02.jpg", "w": 960, "h": 1200}], "cat": "외부간판", "big": "img/p96_00.jpg", "year": "2024", "date": "0000"}, {"name": "콤마", "caption": "레이블의 새로운 공간, 콤마.\n내부 간판 제작·시공.", "main": "img/p98_00.jpg", "mw": 960, "mh": 1200, "items": [{"type": "image", "src": "img/p98_00.jpg", "thumb": "img/p98_00.jpg", "w": 960, "h": 1200}, {"type": "image", "src": "img/p98_01.jpg", "thumb": "img/p98_01.jpg", "w": 960, "h": 1200}], "cat": "실내사인", "big": "img/p98_00.jpg", "year": "2024", "date": "0000"}];
+/* ---------- 연도 모드: 기본은 올해(최근 작업), 지난 해는 따로 들어가서 봄 ---------- */
+const ALLYEARS = [...new Set(P.map(p => p.year))].sort().reverse();
+const CUR = ALLYEARS[0];
+let YSEL = null;
+try { YSEL = sessionStorage.getItem('chaeumYear'); } catch (e) {}
+if (!YSEL && /^cy:\d{4}$/.test(window.name)) YSEL = window.name.slice(3);
+let SKIP = false;
+try { SKIP = sessionStorage.getItem('chaeumSkip') === '1'; sessionStorage.removeItem('chaeumSkip'); } catch (e) {}
+if (window.name === 'cy:skip') SKIP = true;
+if (!ALLYEARS.includes(YSEL) || YSEL === CUR) YSEL = null;
+{ const keep = P.filter(p => p.year === (YSEL || CUR)); P.length = 0; P.push(...keep); }
+function saveYear(y){
+  try { if (y) sessionStorage.setItem('chaeumYear', y); else sessionStorage.removeItem('chaeumYear'); } catch (e) {}
+  window.name = y ? 'cy:' + y : '';
+}
+function markSkip(){ try { sessionStorage.setItem('chaeumSkip', '1'); } catch (e) {} if (!window.name) window.name = 'cy:skip'; }
+const ENTER = !!(YSEL || SKIP);
+if (window.name === 'cy:skip') window.name = '';
+const yc = document.createElement('div'); yc.id = 'yc';
+yc.innerHTML = '<div><small>ARCHIVE</small><b></b></div>';
+document.body.appendChild(yc);
+if (ENTER) { yc.querySelector('small').textContent = YSEL ? 'ARCHIVE' : 'RECENT WORK'; yc.querySelector('b').textContent = YSEL || CUR; yc.classList.add('on'); document.getElementById('loader').classList.add('gone'); const it = document.getElementById('intro'); if (it) it.remove(); }
+function switchYear(y){
+  const target = (y === CUR) ? null : y;
+  yc.querySelector('small').textContent = target ? 'ARCHIVE' : 'RECENT WORK';
+  yc.querySelector('b').textContent = y;
+  yc.classList.add('on');
+  yc.animate([{transform: 'translateY(100%)'}, {transform: 'translateY(0)'}], {duration: reduce ? 1 : 720, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards'})
+    .onfinish = () => { saveYear(target); if (!target) markSkip(); history.replaceState(null, '', location.pathname + location.search); location.reload(); };
+}
+
+const N = P.length, pad = n => String(n).padStart(2, '0');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MOBILE = matchMedia('(max-width:760px)').matches;
+const $ = id => document.getElementById(id);
+const CATS = [...new Set(P.map(p => p.cat))];
+const CAT_ID = {'외부간판':'exterior','실내사인':'interior','네온사인':'neon','입간판':'standing','안내사인':'wayfinding','전시사인':'exhibition','공간연출':'space','윈도우그래픽':'window'};
+const HERO = Math.max(0, P.findIndex(p => p.name === '제이원치과'));
+
+/* ---------- 머리줄 상태 ---------- */
+const topEl = $('top');
+function setTop(mode){ topEl.classList.toggle('light', mode === 'light'); topEl.classList.toggle('hidden', mode === 'hidden'); topEl.classList.toggle('bar', mode === 'dark' && view === 'board' && $('board').classList.contains('on')); }
+let view = 'hero';
+
+/* ---------- 1. 로딩 ---------- */
+const preload = P.slice(0, 36).map(p => p.main);
+let loaded = 0;
+function bump(){ loaded++; }
+preload.forEach(src => { const im = new Image(); im.onload = im.onerror = bump; im.src = src; });
+// 숫자 카운터: 처음엔 빠르게, 100에 가까울수록 천천히 (정수만, 굴림 효과 없이)
+const pct = $('pct');
+const DUR = 2600, t0 = performance.now();
+const easeOut = x => 1 - Math.pow(1 - x, 3);
+let shown = 0;
+pct.textContent = '0%';
+(function count(){
+  const el = performance.now() - t0;
+  const ready = loaded / preload.length;
+  let v = Math.floor(easeOut(Math.min(1, el / DUR)) * 100);
+  if (el < 7000) v = Math.min(v, Math.floor(ready * 100) + 8);   // 사진이 덜 받아졌으면 잠깐 기다림
+  if (v > shown) { shown = v; pct.textContent = shown + '%'; }
+  if (shown >= 100) return setTimeout(afterLoad, 500);
+  requestAnimationFrame(count);
+})();
+
+const ease = 'cubic-bezier(.65,0,.35,1)';
+function afterLoad(){
+  if (ENTER) return;
+  if (reduce) { $('loader').classList.add('gone'); $('intro') && $('intro').remove(); return showHero(); }
+  const row = $('ldRow'), line = $('ldLine');
+  const r0 = row.getBoundingClientRect();
+  const travel = r0.left - 26;                       // 왼쪽 끝까지 이동할 거리
+  line.style.bottom = (innerHeight - r0.bottom + 7) + 'px';
+  line.style.width = (innerWidth - 52) + 'px';
+  // 글자가 왼쪽으로 가는 동안, 오른쪽 끝에서 글자 꼬리까지 선이 따라 붙음
+  row.animate([{transform: 'translateX(0)'}, {transform: `translateX(${-travel}px)`}], {duration: 2600, easing: ease, fill: 'forwards'});
+  const lineMax = (innerWidth - 52 - r0.width - 12) / (innerWidth - 52);
+  line.animate([{transform: 'scaleX(0)'}, {transform: `scaleX(${lineMax})`}], {duration: 2600, easing: ease, fill: 'forwards'});
+  // 이어서 글자는 화면 밖으로 빠지고, 오른쪽에서 사진 창이 열림
+  // 글자는 왼쪽 밖으로 빠지고, 선은 오른쪽으로 걷히면서 흰 화면의 첫 장면으로
+  setTimeout(() => {
+    row.animate([{transform: `translateX(${-travel}px)`}, {transform: `translateX(${-travel - r0.width - 60}px)`}], {duration: 650, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards'});
+    line.style.transformOrigin = 'right';
+    line.animate([{transform: `scaleX(${lineMax})`}, {transform: 'scaleX(0)'}], {duration: 700, delay: 150, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards'});
+    setTimeout(() => { $('loader').classList.add('gone'); $('intro') && $('intro').remove(); showHero(); }, 820);
+  }, 2750);
+}
+
+/* ---------- 2. 인트로: 오른쪽에서 창이 열리고 안에서 사진들이 흘러감 → 첫 화면 ---------- */
+function playIntro(){
+  const strip = $('strip'), win = $('win');
+  const pick = [13, 10, 9, 5, 16, HERO];
+  const ims = pick.map(i => { const im = new Image(); im.src = i === HERO ? P[i].big : P[i].main; im.alt = ''; strip.appendChild(im); return im; });
+  if (reduce) { $('loader').classList.add('gone'); $('intro').classList.add('gone'); return showHero(); }
+  const vw = innerWidth, vh = innerHeight;
+  Promise.race([Promise.all(ims.map(im => im.decode().catch(() => {}))), new Promise(r => setTimeout(r, 900))]).then(() => {
+    // 선은 창이 열리는 동안 잠깐 남아 있다가 사라짐
+    $('loader').style.background = 'transparent'; $('loader').style.zIndex = 85;
+    setTimeout(() => $('loader').classList.add('gone'), 600);
+    // 마지막(첫 화면) 사진은 화면 꽉 차게
+    const last = strip.lastChild; last.style.width = vw + 'px'; last.style.height = vh + 'px'; last.style.objectFit = 'cover';
+    strip.style.top = '-4vh'; strip.style.bottom = 'auto'; strip.style.height = vh + 'px';
+    strip.querySelectorAll('img').forEach(im => { if (im !== last) im.style.height = vh + 'px'; });
+    const total = strip.scrollWidth;
+    // 창: 오른쪽 가는 띠 → 거의 꽉 → 여백 없이 꽉
+    win.animate([
+      {width: '0px', top: '4vh', bottom: '4vh', right: '3vw', offset: 0},
+      {width: '4vw', top: '4vh', bottom: '4vh', right: '3vw', offset: .12},
+      {width: '28vw', top: '4vh', bottom: '4vh', right: '3vw', offset: .35},
+      {width: '80vw', top: '3vh', bottom: '3vh', right: '1.5vw', offset: .7},
+      {width: vw + 'px', top: '0vh', bottom: '0vh', right: '0vw', offset: 1}
+    ], {duration: 2100, easing: 'cubic-bezier(.55,0,.2,1)', fill: 'forwards'});
+    // 창 안의 사진 줄은 오른쪽 기준으로 붙어서 왼쪽→오른쪽으로 밀려 마지막 사진에서 멈춤
+    // 줄은 창 오른쪽에 붙어 있고, 첫 사진에서 시작해 왼쪽으로 흘러가며 마지막(첫 화면) 사진에서 멈춤
+    const w0 = strip.firstChild.getBoundingClientRect().width || vw * .5;
+    strip.animate([{transform: `translateX(${total - w0}px)`}, {transform: 'translateX(0px)'}],
+      {duration: 2100, easing: 'cubic-bezier(.5,0,.15,1)', fill: 'forwards'});
+    // 꽉 찬 마지막 사진이 위로 걷히면서 흰 화면의 첫 장면이 드러남
+    setTimeout(() => {
+      $('intro').style.background = 'transparent';
+      win.animate([{clipPath: 'inset(0 0 0 0)'}, {clipPath: 'inset(0 0 100% 0)'}], {duration: 850, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards'});
+      setTimeout(showHero, 380);
+      setTimeout(() => $('intro').remove(), 950);
+    }, 2150);
+  });
+}
+/* ---------- 첫 장면: WHO MADE IT → CHAEUM DESIGN STUDIO ---------- */
+const OFF1 = -.15, OFF2 = .07;                 // 연회색은 위로, 진회색은 아래로
+function wrapChars(text){ return [...text].map(c => c === ' ' ? '<i class="ch sp"></i>' : '<i class="ch"><b>' + c + '</b></i>').join(''); }
+const heroQ = $('heroQ'), heroA = $('heroA');
+heroQ.innerHTML = ['l1', 'l2', 'l3'].map(k => '<span class="ly ' + k + '">' + wrapChars('WHO MADE IT') + '</span>').join('');
+heroA.innerHTML = '<span class="ly l3">' + wrapChars(heroA.textContent) + '</span>';
+const qLy = heroQ.querySelectorAll('.ly');
+let heroPhase = 'idle', mx = 0, my = 0, pmx = 0, pmy = 0;
+const rise = (els, from, to, dur, gap, delay = 0, easing = 'cubic-bezier(.16,1,.3,1)') =>
+  [...els].forEach((b, k) => b.animate([{transform: `translateY(${from})`}, {transform: `translateY(${to})`}], {duration: dur, delay: delay + k * gap, easing, fill: 'forwards'}));
+function showHero(){
+  if (view === 'hero') setTop('dark');
+  if (reduce) { heroQ.style.display = 'none'; heroA.querySelectorAll('b').forEach(b => b.style.transform = 'none'); $('heroHint').classList.add('on'); heroPhase = 'a'; return; }
+  heroPhase = 'q';
+  // 1) 세 겹이 한 몸으로 아래에서 올라옴
+  qLy.forEach(ly => rise(ly.querySelectorAll('b'), '110%', '0%', 950, 55));
+  // 2) 올라온 뒤 연회색·진회색이 위아래로 벌어지며 그림자가 생김
+  setTimeout(() => {
+    qLy[0].animate([{transform: 'translateY(0)'}, {transform: `translateY(${OFF1}em)`}], {duration: 750, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'forwards'});
+    qLy[1].animate([{transform: 'translateY(0)'}, {transform: `translateY(${OFF2}em)`}], {duration: 750, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'forwards'});
+    setTimeout(() => { heroPhase = 'q2'; requestAnimationFrame(heroFloat); }, 760);
+  }, 1050);
+  // 3) 겹이 다시 모이고 글자가 위로 빠지면서, 답이 아래에서 올라옴
+  setTimeout(() => {
+    if (heroPhase === 'gone') return;
+    heroPhase = 'swap';
+    qLy.forEach(ly => { ly.getAnimations().forEach(an => an.cancel()); });
+    qLy[0].animate([{transform: qLy[0].style.transform || `translateY(${OFF1}em)`}, {transform: 'translate(0,0)'}], {duration: 380, easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards'});
+    qLy[1].animate([{transform: qLy[1].style.transform || `translateY(${OFF2}em)`}, {transform: 'translate(0,0)'}], {duration: 380, easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards'});
+    setTimeout(() => qLy.forEach(ly => rise(ly.querySelectorAll('b'), '0%', '-110%', 620, 32, 0, 'cubic-bezier(.7,0,.3,1)')), 300);
+    setTimeout(() => { rise(heroA.querySelectorAll('b'), '110%', '0%', 950, 38); heroPhase = 'a'; }, 760);
+    setTimeout(() => $('heroHint').classList.add('on'), 1900);
+  }, 3300);
+}
+// 그림자 겹이 마우스를 살짝 따라 움직임
+addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+function heroFloat(){
+  if (heroPhase !== 'q2') return;
+  pmx += (mx - pmx) * .08; pmy += (my - pmy) * .08;
+  qLy[0].getAnimations().forEach(an => an.cancel()); qLy[1].getAnimations().forEach(an => an.cancel());
+  qLy[0].style.transform = `translate(${(-pmx * .06).toFixed(4)}em,${(OFF1 - pmy * .05).toFixed(4)}em)`;
+  qLy[1].style.transform = `translate(${(pmx * .04).toFixed(4)}em,${(OFF2 + pmy * .03).toFixed(4)}em)`;
+  requestAnimationFrame(heroFloat);
+}
+
+/* ---------- 3. 첫 화면 → 사진 판 ---------- */
+let heroLeft = false;
+function leaveHero(){
+  if (heroLeft || heroPhase === 'idle') return; heroLeft = true;
+  const wasQ = heroPhase !== 'a'; heroPhase = 'gone';
+  $('heroHint').classList.remove('on');
+  // 글자가 위로 빠져나가고
+  if (wasQ) qLy.forEach(ly => rise(ly.querySelectorAll('b'), '0%', '-110%', 560, 22, 0, 'cubic-bezier(.7,0,.3,1)'));
+  else rise(heroA.querySelectorAll('b'), '0%', '-110%', 560, 22, 0, 'cubic-bezier(.7,0,.3,1)');
+  // 사진들이 가운데부터 바깥으로 차례로 떠오름
+  setTimeout(() => {
+    const cx = innerWidth / 2, cy = innerHeight / 2, far = Math.hypot(cx, cy);
+    tiles.forEach(t => {
+      const r = t.el.getBoundingClientRect();
+      const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy) / far;
+      t.el.querySelector('.ph').style.setProperty('--d', (Math.min(d, 1.2) * 1.0).toFixed(3) + 's');
+    });
+    $('board').classList.add('on'); $('hero').classList.add('out'); if (view === 'board' && !menuOpen) setTop('dark');
+  }, 380);
+  setTop('dark'); view = 'board';
+  setTimeout(() => $('boardHint').classList.add('on'), 1300);
+  setTimeout(() => $('boardHint').classList.remove('on'), 5800);
+}
+addEventListener('wheel', e => { if (view === 'hero' && e.deltaY > 0 && $('loader').classList.contains('gone')) leaveHero(); }, {passive: true});
+let ty0 = null;
+$('hero').addEventListener('touchstart', e => { ty0 = e.touches[0].clientY; }, {passive: true});
+$('hero').addEventListener('touchmove', e => { if (ty0 !== null && ty0 - e.touches[0].clientY > 30) { ty0 = null; leaveHero(); } }, {passive: true});
+$('hero').addEventListener('click', leaveHero);
+
+/* ---------- 4. 사진 판 (끝없이 끌어서 둘러보기) ---------- */
+const board = $('board');
+// 원본처럼: 같은 크기 가로 사진, 기둥마다 위아래로 엇갈림. 현장마다 사진 2장 → 42칸이라 반복이 잘 안 보임
+const COLS = MOBILE ? 8 : 13, ROWS = Math.ceil(N / COLS);
+const TW = Math.round(MOBILE ? innerWidth * .44 : Math.min(520, Math.max(300, innerWidth * .25)));
+const TH = Math.round(TW / 1.62);
+const CW = Math.round(TW * (MOBILE ? 1.18 : 1.16)), CH = Math.round(TH * (MOBILE ? 1.3 : 1.48));
+const WW = COLS * CW, WH = ROWS * CH;
+// 최근 현장일수록 처음 화면 가운데 가까이 (P는 최신순으로 정렬돼 있음)
+const NS = COLS * ROWS, slots = [];
+const OX0 = -WW * .15, OY0 = -WH * .1;
+const cells = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const x = c * CW + (CW - TW) / 2, y = r * CH + (CH - TH) / 2 + (c % 2 ? CH * .5 : 0);
+  let dx = innerWidth / 2 - (x + OX0 + WW * .5 + TW / 2), dy = innerHeight / 2 - (y + OY0 + WH * .5 + TH / 2);
+  dx -= WW * Math.round(dx / WW); dy -= WH * Math.round(dy / WH);
+  cells.push({x, y, d: Math.hypot(dx, dy * 1.3)});
+}
+cells.sort((a, b) => a.d - b.d);
+cells.forEach((cell, n) => {
+  const i = n % N, p = P[i];
+  let src = p.main;
+  if (n >= N) { const ims = p.items.filter(x => x.type === 'image'); src = (ims[1] || ims[0]).thumb || p.main; }
+  slots.push({i, src, x: cell.x, y: cell.y, w: TW, h: TH});
+});
+const tiles = [];
+// 화면을 덮을 만큼 판을 여러 벌 깔기
+const repX = Math.ceil(innerWidth / WW) + 1, repY = Math.ceil(innerHeight / WH) + 1;
+for (let ry = 0; ry < repY; ry++) for (let rx = 0; rx < repX; rx++) slots.forEach(s => {
+  const el = document.createElement('button'); el.type = 'button'; el.className = 'tile';
+  el.style.width = s.w + 'px'; el.style.height = s.h + 'px';
+  el.setAttribute('aria-label', P[s.i].name + ' · ' + P[s.i].cat);
+  el.innerHTML = '<div class="ph"><img loading="lazy" decoding="async" alt=""><div class="veil"></div><div class="br"><i></i></div></div>';
+  el.querySelector('img').src = s.src;
+  board.appendChild(el);
+  tiles.push({el, s, rx, ry});
+});
+let ox = OX0, oy = OY0, vx = 0, vy = 0, dragging = false, moved = 0, lx = 0, ly = 0;
+const drift = reduce ? 0 : .12;
+function wrap(v, m){ return ((v % m) + m) % m; }
+function placeTiles(){
+  const totW = repX * WW, totH = repY * WH;
+  tiles.forEach(t => {
+    const x = wrap(t.s.x + t.rx * WW + ox + WW, totW) - WW * .5;
+    const y = wrap(t.s.y + t.ry * WH + oy + WH, totH) - WH * .5;
+    t.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+  });
+}
+board.addEventListener('pointerdown', e => { dragging = true; moved = 0; lx = e.clientX; ly = e.clientY; vx = vy = 0; board.classList.add('drag'); board.setPointerCapture(e.pointerId); });
+board.addEventListener('pointermove', e => {
+  if (!dragging) return; const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+  const k = e.pointerType === 'touch' ? 1.6 : 1;
+  ox += dx * k; oy += dy * k; vx = vx * .5 + dx * k * .5 * (e.pointerType === 'touch' ? 1.4 : 1); vy = vy * .5 + dy * k * .5 * (e.pointerType === 'touch' ? 1.4 : 1); moved += Math.abs(dx) + Math.abs(dy);
+});
+board.addEventListener('pointerup', e => {
+  board.classList.remove('drag'); dragging = false;
+  if (moved < 6) { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tile'); if (t) openDetail(tiles.find(x => x.el === t).s.i); }
+});
+board.addEventListener('wheel', e => { if (view !== 'board') return; vx -= e.deltaX * .15; vy -= e.deltaY * .15; }, {passive: true});
+// 마우스 올림: 그 사진만 선명 + 괄호, 가운데 이름
+const label = $('label');
+let hotEl = null;
+function setHot(el){
+  if (el === hotEl) return; if (hotEl) hotEl.classList.remove('hot'); hotEl = el;
+  if (el) {
+    el.classList.add('hot'); board.classList.add('focus');
+    const p = P[tiles.find(x => x.el === el).s.i];
+    label.querySelector('.t span').textContent = p.name; label.querySelector('.c span').textContent = p.cat;
+    label.classList.remove('show'); void label.offsetWidth; label.classList.add('show');
+  } else { board.classList.remove('focus'); label.classList.remove('show'); }
+}
+board.addEventListener('pointerover', e => { if (!dragging && e.pointerType === 'mouse') setHot(e.target.closest('.tile')); });
+board.addEventListener('pointerleave', () => setHot(null));
+board.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement.classList.contains('tile')) openDetail(tiles.find(x => x.el === document.activeElement).s.i); });
+board.addEventListener('focusin', e => { if (e.target.classList.contains('tile')) setHot(e.target); });
+
+/* ---------- 5. 상세: 진회색, 가로로 흐르는 현장 사진 ---------- */
+const detail = $('detail'), track = $('track');
+let dx = 0, dTarget = 0, dMax = 0, curDetail = 0;
+function openDetail(i){
+  curDetail = i; const p = P[i];
+  track.innerHTML = '';
+  const first = p.items[0];
+  const c0 = document.createElement('div'); c0.className = 'cell'; c0.innerHTML = '<img alt="">'; c0.firstChild.src = first.src; c0.firstChild.alt = p.name + ' 대표 사진';
+  track.appendChild(c0);
+  const intro = document.createElement('div'); intro.className = 'intro';
+  intro.innerHTML = '<small></small><h2></h2><p></p>';
+  intro.querySelector('small').textContent = pad(i + 1) + ' / ' + pad(N) + ' — ' + p.cat + ' · ' + p.year;
+  intro.querySelector('h2').textContent = p.name;
+  const nImg = p.items.filter(x => x.type === 'image').length, nVid = p.items.filter(x => x.type === 'video').length;
+  intro.querySelector('p').textContent = p.caption || '';
+  const meta = document.createElement('em'); meta.className = 'meta';
+  meta.textContent = 'PHOTO ' + pad(nImg) + (nVid ? ' / VIDEO ' + pad(nVid) : '');
+  intro.appendChild(meta);
+  track.appendChild(intro);
+  p.items.slice(1).forEach((it, k) => {
+    const c = document.createElement('div'); c.className = 'cell';
+    if (it.type === 'video') { const v = document.createElement('video'); v.src = it.src; v.poster = it.poster; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; c.appendChild(v); }
+    else { const im = new Image(); im.loading = 'lazy'; im.src = it.src; im.alt = p.name + ' 시공 사진 ' + (k + 2); c.appendChild(im); }
+    track.appendChild(c);
+  });
+  const same = P.map((q, k) => k).filter(k => P[k].cat === P[i].cat);
+  const nx = document.createElement('div'); nx.className = 'next'; nx.setAttribute('role', 'button'); nx.tabIndex = 0;
+  nx.innerHTML = '<div><small></small><b></b></div><img alt="">';
+  let go;
+  if (same.length > 1) {
+    // 같은 분류 안에서만 다음 현장
+    const ni = same[(same.indexOf(i) + 1) % same.length], np = P[ni];
+    nx.querySelector('small').textContent = '다음 현장 — ' + np.cat; nx.querySelector('b').textContent = np.name; nx.querySelector('img').src = np.main;
+    go = () => openDetail(ni);
+  } else {
+    // 분류에 현장이 하나뿐이면 다른 분류로 넘기지 않고 사진판으로
+    nx.querySelector('small').textContent = p.cat + ' 현장은 여기까지';
+    nx.querySelector('b').textContent = '전체 현장 보기 →';
+    nx.querySelector('img').remove();
+    go = backToBoard;
+  }
+  nx.onclick = go; nx.onkeydown = e => { if (e.key === 'Enter') go(); };
+  track.appendChild(nx);
+  dx = dTarget = 0; track.style.transform = 'translate3d(0,0,0)';
+  closeAll(); detail.classList.add('open'); view = 'detail'; setTop('light');
+  location.hash = 'site-' + pad(i + 1);
+  requestAnimationFrame(measure);
+  track.querySelectorAll('img').forEach(im => im.addEventListener('load', measure, {once: true}));
+}
+function measure(){ dMax = Math.max(0, track.scrollWidth - innerWidth); }
+detail.addEventListener('wheel', e => { dTarget = Math.max(0, Math.min(dMax, dTarget + e.deltaY + e.deltaX)); }, {passive: true});
+// 휴대폰: 위아래로 쓸어도, 옆으로 쓸어도 넘어가고, 손을 떼면 관성으로 더 미끄러짐
+let tx0 = null, ty0d = 0, tdx0 = 0, tLast = 0, tLastT = 0, tVel = 0;
+const clampD = v => Math.max(0, Math.min(dMax, v));
+detail.addEventListener('touchstart', e => { const t = e.touches[0]; tx0 = t.clientX; ty0d = t.clientY; tdx0 = dTarget; tLast = 0; tLastT = performance.now(); tVel = 0; }, {passive: true});
+detail.addEventListener('touchmove', e => {
+  if (tx0 === null) return; const t = e.touches[0];
+  const ddx = tx0 - t.clientX, ddy = ty0d - t.clientY;
+  const d = (Math.abs(ddx) > Math.abs(ddy) ? ddx : ddy) * 2.2;
+  const now = performance.now(); tVel = (d - tLast) / Math.max(1, now - tLastT); tLast = d; tLastT = now;
+  dTarget = clampD(tdx0 + d);
+}, {passive: true});
+detail.addEventListener('touchend', () => { if (tx0 === null) return; tx0 = null; dTarget = clampD(dTarget + tVel * 420); }, {passive: true});
+addEventListener('resize', measure);
+
+/* ---------- 6. 메뉴 ---------- */
+const menu = $('menu'), nav = $('menuNav'), prevImg = {};
+const YEARS = ALLYEARS.filter(y => y !== CUR);
+YEARS.forEach(y => CAT_ID[y] = 'y' + y);
+const ORDER = ['외부간판','실내사인','안내사인','전시사인','공간연출','네온사인','입간판','윈도우그래픽'];
+const CAT_SORTED = [...ORDER.filter(c => CATS.includes(c)), ...CATS.filter(c => !ORDER.includes(c))];
+const GROUPS = [
+  ['g1', '[CATEGORY] 분류', CAT_SORTED.map(c => [c, 'cat', P.filter(p => p.cat === c).length])],
+  ['g2', '[YEAR] 지난 작업', [...(YSEL ? [['최근 작업', 'year', CUR]] : []), ...YEARS.map(y => [y, 'year', y])]],
+  ['g3', '[STUDIO] 채움디자인', [['전체 보기', 'home'], ['소개·문의', 'info']]]
+];
+GROUPS.forEach(([cls, title, list]) => {
+  const g = document.createElement('div'); g.className = 'grp ' + cls;
+  const h = document.createElement('h3'); h.textContent = title; g.appendChild(h);
+  list.forEach(([label2, kind, n]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label2;
+    if (kind === 'year' && n === YSEL) b.classList.add('cur');
+    b.onmouseenter = b.onfocus = () => { nav.classList.add('hov'); nav.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); prevImg.src = b.dataset.prev; };
+    b.onclick = () => { if (kind === 'home') backToBoard(); else if (kind === 'info') openInfo(); else if (kind === 'year') { if (n === YSEL) backToBoard(); else switchYear(n); } else openCat(label2); };
+    g.appendChild(b);
+  });
+  nav.appendChild(g);
+});
+nav.onmouseleave = () => nav.classList.remove('hov');
+prevImg.src = P[HERO].main;
+let menuOpen = false, prevView = 'board';
+function toggleMenu(on){
+  menuOpen = on; menu.classList.toggle('open', on); $('menuBtn').innerHTML = on ? '[CLOSE]<br>닫기' : '[PORTFOLIO]<br>포트폴리오';
+  if (on) { prevView = view; setTop('light'); } else restoreTop();
+}
+function restoreTop(){ setTop(view === 'board' ? 'dark' : 'light'); }
+$('menuBtn').onclick = () => toggleMenu(!menuOpen);
+
+/* ---------- 7. 분류: 진회색, 세로로 한 장씩 ---------- */
+const cat = $('cat'), col = $('catCol');
+let catList = [], catActive = -1;
+function openCat(name){
+  const isYear = /^\d{4}$/.test(name);
+  catList = P.map((p, i) => ({p, i})).filter(x => isYear ? x.p.year === name : x.p.cat === name);
+  col.innerHTML = '';
+  catList.forEach(({p, i}) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'shot';
+    b.setAttribute('aria-label', p.name + ' 현장 보기');
+    const im = new Image(); im.loading = 'lazy'; im.decoding = 'async'; im.src = p.big; im.alt = p.name + ' 시공 사진'; im.width = p.mw; im.height = p.mh; im.style.height = 'auto';
+    b.appendChild(im); const v = document.createElement('span'); v.className = 'view'; v.textContent = '[보기]'; b.appendChild(v);
+    b.onclick = () => openDetail(i); col.appendChild(b);
+  });
+  closeAll(); cat.classList.add('open'); cat.scrollTop = 0; view = 'cat'; setTop('light');
+  $('sTot').textContent = pad(catList.length); $('sideL').classList.add('on'); $('sideR').classList.add('on');
+  catActive = -1; setCatActive(0, name);
+  location.hash = 'cat-' + CAT_ID[name];
+}
+function roll(el, text, dir){
+  const old = el.querySelector('span:not(.out):not(.in)') || el.querySelector('span');
+  if (old && old.textContent === text) return;
+  const nu = document.createElement('span'); nu.textContent = text;
+  if (reduce || !old || !old.textContent) { el.innerHTML = ''; el.appendChild(nu); return; }
+  nu.className = dir > 0 ? 'in' : 'out'; el.appendChild(nu);
+  requestAnimationFrame(() => requestAnimationFrame(() => { old.className = dir > 0 ? 'out' : 'in'; nu.className = ''; setTimeout(() => old.remove(), 600); }));
+}
+function setCatActive(k, name){
+  if (k === catActive) return; const dir = k > catActive ? 1 : -1; catActive = k;
+  $('sCur').textContent = pad(k + 1);
+  roll($('sName'), catList[k].p.name, dir);
+  roll($('sCat'), name || catList[k].p.cat, dir);
+}
+let cLast = 0, cVel = 0;
+const offR = $('offR'), offB = $('offB');
+
+/* ---------- 문의 / 홈 ---------- */
+function openInfo(){ closeAll(); $('info').classList.add('open'); view = 'info'; setTop('light'); location.hash = 'info'; }
+function backToBoard(){ closeAll(); view = 'board'; if (!heroLeft) leaveHero(); setTop('dark'); history.replaceState(null, '', location.pathname + location.search); }
+function goHome(){
+  saveYear(null);
+  // 로고를 누르면 로딩부터 처음처럼 다시
+  history.replaceState(null, '', location.pathname + location.search);
+  location.reload();
+}
+function closeAll(){
+  toggleMenu(false); [detail, cat, $('info')].forEach(s => s.classList.remove('open'));
+  $('sideL').classList.remove('on'); $('sideR').classList.remove('on');
+  track.querySelectorAll('video').forEach(v => v.pause());
+}
+$('logo').onclick = goHome;
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (menuOpen) toggleMenu(false); else if (view === 'detail' || view === 'cat' || view === 'info') backToBoard();
+});
+
+/* ---------- 수정용 페이지 번호: 주소 끝에 ?edit 를 붙이면 보임 ---------- */
+if (/[?&]edit\b/.test(location.search)) document.body.classList.add('edit');
+let pcodeLast = '';
+function pageCode(){
+  if (!$('loader').classList.contains('gone')) return 'P01 로딩';
+  if (menuOpen) return 'P04 메뉴';
+  if (view === 'hero') return 'P02 첫 화면';
+  if (view === 'board') return 'P03 사진판';
+  if (view === 'cat') return 'P05 분류·연도 목록';
+  if (view === 'detail') { const m = location.hash.match(/site-(\d+)/); return 'P06 현장 상세' + (m ? ' · 현장 ' + m[1] : ''); }
+  if (view === 'info') return 'P07 소개·문의';
+  return '';
+}
+/* ---------- 매 프레임 ---------- */
+function loop(){
+  const pc = pageCode(); if (pc !== pcodeLast) { pcodeLast = pc; $('pcode').textContent = '[' + pc + ']'; }
+  if (view === 'board' || view === 'hero') {
+    if (!dragging) { vx *= .93; vy *= .93; ox += vx - drift; oy += vy; }
+    placeTiles();
+  }
+  if (view === 'detail') { dx += (dTarget - dx) * (MOBILE ? .18 : .1); track.style.transform = `translate3d(${(-dx).toFixed(1)}px,0,0)`; $('dbar').style.width = (dMax ? dx / dMax * 100 : 0) + '%'; }
+  if (view === 'cat') {
+    const y = cat.scrollTop; const dv = y - cLast; cLast = y; cVel += (dv - cVel) * .2;
+    const mid = innerHeight / 2; let best = 0, bd = 1e9;
+    [...col.children].forEach((s, k) => { const r = s.getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - mid); if (d < bd) { bd = d; best = k; } });
+    if (catList.length) setCatActive(best);
+    if (!reduce) {
+      const a = Math.max(-6, Math.min(6, cVel * .22)); const on = Math.abs(a) > .4;
+      offR.setAttribute('dx', a.toFixed(2)); offB.setAttribute('dx', (-a).toFixed(2));
+      col.querySelectorAll('img').forEach(im => { im.style.filter = on ? 'url(#rgb)' : 'none'; im.style.transform = on ? `skewY(${(a * .06).toFixed(2)}deg)` : 'none'; });
+    }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* 주소로 바로 들어온 경우 */
+function fromHash(){
+  const h = location.hash.slice(1);
+  const m = h.match(/^site-(\d+)$/); if (m) { const i = +m[1] - 1; if (P[i]) { heroLeft = true; $('hero').classList.add('out'); $('board').classList.add('on'); openDetail(i); return true; } }
+  const c = h.match(/^cat-(\w+)$/); if (c) { const name = Object.keys(CAT_ID).find(k => CAT_ID[k] === c[1]); if (name) { heroLeft = true; $('hero').classList.add('out'); $('board').classList.add('on'); openCat(name); return true; } }
+  if (h === 'info') { heroLeft = true; $('hero').classList.add('out'); $('board').classList.add('on'); openInfo(); return true; }
+  return false;
+}
+if (ENTER) {
+  if (YSEL) $('logo').innerHTML = '채움디자인<small>ARCHIVE ' + YSEL + '</small>';
+  heroLeft = true; heroPhase = 'gone'; $('hero').classList.add('out'); view = 'board';
+  if (!fromHash()) {
+    const cx = innerWidth / 2, cy = innerHeight / 2, far = Math.hypot(cx, cy);
+    tiles.forEach(t => { const r = t.el.getBoundingClientRect(); const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy) / far; t.el.querySelector('.ph').style.setProperty('--d', (0.35 + Math.min(d, 1.2) * .9).toFixed(3) + 's'); });
+    $('board').classList.add('on'); setTop('dark');
+  }
+  setTimeout(() => { yc.animate([{transform: 'translateY(0)'}, {transform: 'translateY(-100%)'}], {duration: reduce ? 1 : 900, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards'}).onfinish = () => yc.classList.remove('on'); }, 450);
+} else fromHash();
+</script>
+</body>
+</html>
