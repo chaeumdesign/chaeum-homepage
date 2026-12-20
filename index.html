@@ -149,6 +149,7 @@ img{display:block}
 #detail .next:hover img{transform:rotate(-2deg) scale(1.03)}
 #detail .bar{position:absolute;left:26px;right:26px;bottom:calc(22px + env(safe-area-inset-bottom));height:2px;background:rgba(255,255,255,.2)}
 #detail .bar i{display:block;height:100%;width:0;background:#fff}
+#detail .dback{position:absolute;left:26px;bottom:calc(30px + env(safe-area-inset-bottom));background:none;border:0;padding:4px 0;cursor:pointer;font-family:var(--num);font-size:12px;letter-spacing:.05em;color:rgba(255,255,255,.7)}#detail .dback:hover{color:#fff}
 #detail .hint{position:absolute;right:26px;bottom:calc(34px + env(safe-area-inset-bottom));font-family:var(--num);font-size:12px;letter-spacing:.05em;color:rgba(255,255,255,.7)}
 
 /* 분류 (세로 흐름) */
@@ -258,6 +259,7 @@ body.edit #pcode{display:block}
 
 <section class="dark" id="detail" aria-label="현장 상세">
   <div class="track" id="track"></div>
+  <button type="button" class="dback" id="dback">[← 목록으로]</button>
   <div class="hint">[스크롤해서 넘기기]</div>
   <div class="bar"><i id="dbar"></i></div>
 </section>
@@ -625,8 +627,12 @@ function openDetail(i){
   location.hash = 'site-' + pad(i + 1);
   requestAnimationFrame(measure);
   track.querySelectorAll('img').forEach(im => im.addEventListener('load', measure, {once: true}));
+  track.querySelectorAll('video').forEach(v => v.addEventListener('loadedmetadata', measure, {once: true}));
+  track.querySelectorAll('img[loading]').forEach(im => im.loading = 'eager');
 }
 function measure(){ dMax = Math.max(0, track.scrollWidth - innerWidth); }
+setInterval(() => { if (view === 'detail') measure(); }, 400);
+$('dback').onclick = backToBoard;
 detail.addEventListener('wheel', e => { dTarget = Math.max(0, Math.min(dMax, dTarget + e.deltaY + e.deltaX)); }, {passive: true});
 // 휴대폰: 위아래로 쓸어도, 옆으로 쓸어도 넘어가고, 손을 떼면 관성으로 더 미끄러짐
 let tx0 = null, ty0d = 0, tdx0 = 0, tLast = 0, tLastT = 0, tVel = 0;
@@ -785,6 +791,13 @@ if (ENTER) {
   }
   setTimeout(() => { yc.animate([{transform: 'translateY(0)'}, {transform: 'translateY(-100%)'}], {duration: reduce ? 1 : 900, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards'}).onfinish = () => yc.classList.remove('on'); }, 450);
 } else fromHash();
+// 브라우저 뒤로/앞으로
+addEventListener('hashchange', () => {
+  if (!location.hash) { if (view === 'detail' || view === 'cat' || view === 'info') backToBoard(); return; }
+  const m = location.hash.match(/^#site-(\d+)$/);
+  if (m && view === 'detail' && +m[1] - 1 === curDetail) return;
+  fromHash();
+});
 </script>
 </body>
 </html>
