@@ -157,6 +157,7 @@ img{display:block}
 #detail .next:hover img{transform:rotate(-2deg) scale(1.03)}
 #detail .bar{position:absolute;left:26px;right:26px;bottom:calc(22px + env(safe-area-inset-bottom));height:2px;background:rgba(255,255,255,.2)}
 #detail .bar i{display:block;height:100%;width:0;background:#fff}
+#detail .cell.vid{position:relative;cursor:pointer}#detail .snd{position:absolute;left:12px;bottom:12px;font-family:var(--num);font-size:12px;letter-spacing:.05em;color:#fff;background:rgba(43,43,43,.75);padding:5px 9px}
 #detail .dback{position:absolute;left:26px;bottom:calc(30px + env(safe-area-inset-bottom));background:none;border:0;padding:4px 0;cursor:pointer;font-family:var(--num);font-size:12px;letter-spacing:.05em;color:rgba(255,255,255,.7)}#detail .dback:hover{color:#fff}
 #detail .hint{position:absolute;right:26px;bottom:calc(34px + env(safe-area-inset-bottom));font-family:var(--num);font-size:12px;letter-spacing:.05em;color:rgba(255,255,255,.7)}
 
@@ -608,7 +609,7 @@ function openDetail(i){
   track.appendChild(intro);
   p.items.slice(1).forEach((it, k) => {
     const c = document.createElement('div'); c.className = 'cell';
-    if (it.type === 'video') { const v = document.createElement('video'); v.src = it.src; v.poster = it.poster; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; c.appendChild(v); }
+    if (it.type === 'video') { const v = document.createElement('video'); v.src = it.src; v.poster = it.poster; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; c.appendChild(v); c.classList.add('vid'); const t = document.createElement('span'); t.className = 'snd'; t.textContent = '[소리 켜기]'; c.appendChild(t); c.onclick = () => { v.muted = !v.muted; if (v.paused) v.play().catch(() => {}); t.textContent = v.muted ? '[소리 켜기]' : '[소리 끄기]'; }; }
     else { const im = new Image(); im.loading = 'lazy'; im.src = it.src; im.alt = p.name + ' 시공 사진 ' + (k + 2); c.appendChild(im); }
     track.appendChild(c);
   });
@@ -632,6 +633,7 @@ function openDetail(i){
   track.appendChild(nx);
   dx = dTarget = 0; track.style.transform = 'translate3d(0,0,0)';
   closeAll(); detail.classList.add('open'); view = 'detail'; setTop('light');
+  track.querySelectorAll('video').forEach(v => v.play().catch(() => {}));
   location.hash = 'site-' + pad(i + 1);
   requestAnimationFrame(measure);
   track.querySelectorAll('img').forEach(im => im.addEventListener('load', measure, {once: true}));
