@@ -157,7 +157,14 @@ img{display:block}
 #detail .next:hover img{transform:rotate(-2deg) scale(1.03)}
 #detail .bar{position:absolute;left:26px;right:26px;bottom:calc(22px + env(safe-area-inset-bottom));height:2px;background:rgba(255,255,255,.2)}
 #detail .bar i{display:block;height:100%;width:0;background:#fff}
-#detail .cell.vid{position:relative;cursor:pointer}#detail .snd{position:absolute;left:12px;bottom:12px;font-family:var(--num);font-size:12px;letter-spacing:.05em;color:#fff;background:rgba(43,43,43,.75);padding:5px 9px}
+#detail .cell{cursor:zoom-in}#detail .cell.vid{position:relative;cursor:pointer}#detail .snd{position:absolute;left:12px;bottom:12px;font-family:var(--num);font-size:12px;letter-spacing:.05em;color:#fff;background:rgba(43,43,43,.75);padding:5px 9px}
+#lb{position:fixed;inset:0;z-index:200;background:rgba(20,20,20,.96);display:none;align-items:center;justify-content:center;padding:70px 40px 40px}
+#lb.on{display:flex}
+#lbIn{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#lbIn img,#lbIn video{width:100%;height:100%;object-fit:contain;display:block}
+#lbX{position:absolute;top:calc(14px + env(safe-area-inset-top));right:20px;width:48px;height:48px;background:none;border:0;color:#fff;font-size:30px;line-height:1;cursor:pointer}
+#lbX:hover{opacity:.7}
+@media (max-width:760px){#lb{padding:64px 0 20px}}
 #detail .dback{position:absolute;left:26px;bottom:calc(30px + env(safe-area-inset-bottom));background:none;border:0;padding:4px 0;cursor:pointer;font-family:var(--num);font-size:12px;letter-spacing:.05em;color:rgba(255,255,255,.7)}#detail .dback:hover{color:#fff}
 #detail .hint{position:absolute;right:26px;bottom:calc(34px + env(safe-area-inset-bottom));font-family:var(--num);font-size:12px;letter-spacing:.05em;color:rgba(255,255,255,.7)}
 
@@ -272,6 +279,8 @@ body.edit #pcode{display:block}
   <div class="hint">[스크롤해서 넘기기]</div>
   <div class="bar"><i id="dbar"></i></div>
 </section>
+
+<div id="lb" aria-hidden="true"><button type="button" id="lbX" aria-label="닫기">✕</button><div id="lbIn"></div></div>
 
 <section class="dark" id="cat" aria-label="분류별 현장"><div class="col" id="catCol"></div></section>
 <div class="side l" id="sideL"><div class="n"><span id="sCur">01</span>/<span id="sTot">01</span></div><div class="roll nm" id="sName"><span></span></div></div>
@@ -609,7 +618,7 @@ function openDetail(i){
   track.appendChild(intro);
   p.items.slice(1).forEach((it, k) => {
     const c = document.createElement('div'); c.className = 'cell';
-    if (it.type === 'video') { const v = document.createElement('video'); v.src = it.src; v.poster = it.poster; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; c.appendChild(v); c.classList.add('vid'); const t = document.createElement('span'); t.className = 'snd'; t.textContent = '[소리 켜기]'; c.appendChild(t); c.onclick = () => { v.muted = !v.muted; if (v.paused) v.play().catch(() => {}); t.textContent = v.muted ? '[소리 켜기]' : '[소리 끄기]'; }; }
+    if (it.type === 'video') { const v = document.createElement('video'); v.src = it.src; v.poster = it.poster; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; c.appendChild(v); c.classList.add('vid'); const t = document.createElement('span'); t.className = 'snd'; t.textContent = '▶ VIDEO'; c.appendChild(t); }
     else { const im = new Image(); im.loading = 'lazy'; im.src = it.src; im.alt = p.name + ' 시공 사진 ' + (k + 2); c.appendChild(im); }
     track.appendChild(c);
   });
@@ -640,18 +649,37 @@ function openDetail(i){
   track.querySelectorAll('video').forEach(v => v.addEventListener('loadedmetadata', measure, {once: true}));
   track.querySelectorAll('img[loading]').forEach(im => im.loading = 'eager');
 }
+// 사진을 누르면 크게, 영상을 누르면 소리와 함께 재생. 우측 상단 ✕로 닫기
+let lbOn = false, tMoved = false;
+function openLB(cell){
+  const src = cell.querySelector('video, img'); if (!src) return;
+  const box = $('lbIn'); box.innerHTML = '';
+  if (src.tagName === 'VIDEO') {
+    const v = document.createElement('video'); v.src = src.src; v.poster = src.poster; v.controls = true; v.playsInline = true; v.loop = true;
+    box.appendChild(v); v.play().catch(() => {});
+  } else { const im = new Image(); im.src = src.src; im.alt = src.alt; box.appendChild(im); }
+  track.querySelectorAll('video').forEach(x => x.pause());
+  $('lb').classList.add('on'); lbOn = true;
+}
+function closeLB(){
+  if (!lbOn) return; lbOn = false; $('lb').classList.remove('on'); $('lbIn').innerHTML = '';
+  if (view === 'detail') track.querySelectorAll('video').forEach(x => x.play().catch(() => {}));
+}
+$('lbX').onclick = closeLB;
+$('lb').addEventListener('click', e => { if (e.target.id === 'lb' || e.target.id === 'lbIn') closeLB(); });
+track.addEventListener('click', e => { if (tMoved) return; const c = e.target.closest('.cell'); if (c) openLB(c); });
 function measure(){ dMax = Math.max(0, track.scrollWidth - innerWidth); }
 setInterval(() => { if (view === 'detail') measure(); }, 400);
 $('dback').onclick = backToBoard;
-detail.addEventListener('wheel', e => { dTarget = Math.max(0, Math.min(dMax, dTarget + e.deltaY + e.deltaX)); }, {passive: true});
+detail.addEventListener('wheel', e => { if (lbOn) return; dTarget = Math.max(0, Math.min(dMax, dTarget + e.deltaY + e.deltaX)); }, {passive: true});
 // 휴대폰: 위아래로 쓸어도, 옆으로 쓸어도 넘어가고, 손을 떼면 관성으로 더 미끄러짐
 let tx0 = null, ty0d = 0, tdx0 = 0, tLast = 0, tLastT = 0, tVel = 0;
 const clampD = v => Math.max(0, Math.min(dMax, v));
-detail.addEventListener('touchstart', e => { const t = e.touches[0]; tx0 = t.clientX; ty0d = t.clientY; tdx0 = dTarget; tLast = 0; tLastT = performance.now(); tVel = 0; }, {passive: true});
+detail.addEventListener('touchstart', e => { tMoved = false; const t = e.touches[0]; tx0 = t.clientX; ty0d = t.clientY; tdx0 = dTarget; tLast = 0; tLastT = performance.now(); tVel = 0; }, {passive: true});
 detail.addEventListener('touchmove', e => {
   if (tx0 === null) return; const t = e.touches[0];
   const ddx = tx0 - t.clientX, ddy = ty0d - t.clientY;
-  const d = (Math.abs(ddx) > Math.abs(ddy) ? ddx : ddy) * 2.2;
+  const d = (Math.abs(ddx) > Math.abs(ddy) ? ddx : ddy) * 2.2; if (Math.abs(ddx) + Math.abs(ddy) > 10) tMoved = true;
   const now = performance.now(); tVel = (d - tLast) / Math.max(1, now - tLastT); tLast = d; tLastT = now;
   dTarget = clampD(tdx0 + d);
 }, {passive: true});
@@ -751,6 +779,7 @@ function goHome(){
   location.reload();
 }
 function closeAll(){
+  closeLB();
   toggleMenu(false); [detail, cat, $('info')].forEach(s => s.classList.remove('open'));
   $('sideL').classList.remove('on'); $('sideR').classList.remove('on');
   track.querySelectorAll('video').forEach(v => v.pause());
@@ -758,6 +787,7 @@ function closeAll(){
 $('logo').onclick = goHome;
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  if (lbOn) { closeLB(); return; }
   if (menuOpen) toggleMenu(false); else if (view === 'detail' || view === 'cat' || view === 'info') backToBoard();
 });
 
