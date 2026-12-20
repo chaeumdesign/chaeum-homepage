@@ -205,6 +205,11 @@ img{display:block}
 #info dd a{white-space:nowrap}
 #info ul .sub{font-size:13px;color:rgba(255,255,255,.55)}
 #info .inLinks{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+#info .inTop{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.2fr);gap:24px 5vw;align-items:end;margin:0 0 6vh}
+#info .inTop h2{margin:0;grid-column:1 / span 2;white-space:nowrap}
+#info .inTop .inLinks{margin:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;width:max-content;min-width:100%}
+@media (max-width:1000px){#info .inTop{grid-template-columns:1fr}#info .inTop h2{grid-column:auto;white-space:normal}#info .inTop .inLinks{flex-direction:row}}
+@media (max-width:760px){#info .inTop .inLinks{flex-direction:column;width:100%;gap:10px}#info .inTop a.big{padding:14px 18px}}
 #info a.big{display:inline-flex;flex-direction:column;gap:6px;padding:18px 24px;border:1px solid rgba(255,255,255,.5);font-family:var(--num);font-size:clamp(20px,2vw,28px);line-height:1.1;color:#fff;transition:background .25s,color .25s}
 #info a.big small{font-size:11px;letter-spacing:.14em;opacity:.6}
 #info a.big i{font-style:normal}
@@ -295,7 +300,13 @@ body.edit #pcode{display:block}
 
 <section class="dark" id="info" aria-label="소개·문의">
   <div class="inWrap">
-    <h2>간판에<br>디자인을 채우다</h2>
+    <div class="inTop">
+      <h2>간판에<br>디자인을 채우다</h2>
+      <div class="inLinks">
+        <a class="big" href="https://www.instagram.com/bin_stagram8832/" target="_blank" rel="noopener"><small>INSTAGRAM</small><span style="white-space:nowrap">@bin_stagram8832 <i>↗</i></span></a>
+        <a class="big" href="https://open.kakao.com/o/s6pAIoh" target="_blank" rel="noopener"><small>KAKAOTALK 오픈채팅</small><span style="white-space:nowrap">카톡으로 문의하기 <i>↗</i></span></a>
+      </div>
+    </div>
     <div class="inGrid">
       <div class="inMain">
         <h3>[ABOUT] 채움디자인</h3>
@@ -318,10 +329,6 @@ body.edit #pcode{display:block}
           <dt>MAIL</dt><dd><a href="mailto:chaeum-designstudio@naver.com">chaeum-designstudio@naver.com</a></dd>
           <dt>OFFICE</dt><dd><a href="https://www.google.com/maps/search/?api=1&amp;query=%EC%A0%84%EB%82%A8+%EC%88%9C%EC%B2%9C%EC%8B%9C+%EA%B0%90%EC%82%AC%ED%84%B02%EA%B8%B8+22" target="_blank" rel="noopener">전남 순천시 감사터2길 22</a></dd>
         </dl>
-        <div class="inLinks">
-          <a class="big" href="https://www.instagram.com/bin_stagram8832/" target="_blank" rel="noopener"><small>INSTAGRAM</small><span style="white-space:nowrap">@bin_stagram8832 <i>↗</i></span></a>
-          <a class="big" href="https://open.kakao.com/o/s6pAIoh" target="_blank" rel="noopener"><small>KAKAOTALK 오픈채팅</small><span style="white-space:nowrap">카톡으로 문의하기 <i>↗</i></span></a>
-        </div>
       </div>
     </div>
   </div>
