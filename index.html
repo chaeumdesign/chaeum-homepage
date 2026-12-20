@@ -34,9 +34,17 @@ img{display:block}
 .top.hidden{opacity:0}
 .top{background:rgba(255,255,255,0);border-bottom:1px solid rgba(43,43,43,0);transition:color .4s,opacity .5s,background .45s,border-color .45s}
 .top.bar{background:#fff;border-bottom-color:#2b2b2b}
-.logo{font-family:var(--display);font-size:13px;white-space:nowrap;line-height:1.25;letter-spacing:.02em;justify-self:start;text-align:left}
+.logo{font-family:var(--display);font-size:13px;white-space:nowrap;line-height:1.25;letter-spacing:.02em;justify-self:end;text-align:right}
 .tag{font-family:var(--num);font-size:13px;line-height:1.25;letter-spacing:.08em;white-space:nowrap;text-align:center}
-.menuBtn{justify-self:end;font-family:var(--num);font-size:13px;line-height:1.25;letter-spacing:.05em;text-align:right}
+.menuBtn{font-family:var(--num);font-size:13px;line-height:1.25;letter-spacing:.05em;text-align:left}
+.mwrap{justify-self:start;position:relative}
+.drop{position:absolute;left:0;top:100%;padding-top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
+.drop button{font-family:var(--display);font-size:13px;letter-spacing:.02em;white-space:nowrap;padding:6px 10px;background:var(--ink);color:#fff;opacity:0;transform:translateY(-22px) rotate(-3deg);transition:opacity .25s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+.top.light .drop button{background:#fff;color:var(--ink)}
+.drop button:hover{background:#fff;color:var(--ink);outline:1px solid var(--ink)}
+.top.light .drop button:hover{background:var(--ink);color:#fff;outline-color:#fff}
+.drop.on{pointer-events:auto}
+.drop.on button{opacity:1;transform:none}
 
 /* 연도 전환 막 */
 #yc{position:fixed;inset:0;z-index:250;background:var(--ink);color:#fff;display:none;place-items:center;transform:translateY(100%)}
@@ -234,9 +242,9 @@ body.edit #pcode{display:block}
 </svg>
 
 <header class="top hidden" id="top">
-  <button class="logo" id="logo" type="button">채움디자인</button>
+  <div class="mwrap" id="mwrap"><button class="menuBtn" id="menuBtn" type="button">[PORTFOLIO]<br>포트폴리오</button><div class="drop" id="drop"></div></div>
   <div class="tag">SIGNAGE / BRANDING / WAYFINDING<br>EXHIBITION / SPACE</div>
-  <button class="menuBtn" id="menuBtn" type="button">[PORTFOLIO]<br>포트폴리오</button>
+  <button class="logo" id="logo" type="button">채움디자인</button>
 </header>
 
 <div id="pcode" aria-hidden="true">P01</div>
@@ -654,6 +662,12 @@ const YEARS = ALLYEARS.filter(y => y !== CUR);
 YEARS.forEach(y => CAT_ID[y] = 'y' + y);
 const ORDER = ['외부간판','실내사인','안내사인','전시사인','공간연출','네온사인','입간판','윈도우그래픽'];
 const CAT_SORTED = [...ORDER.filter(c => CATS.includes(c)), ...CATS.filter(c => !ORDER.includes(c))];
+const drop = $('drop'); let dropT = 0;
+CAT_SORTED.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.onclick = () => { dropShow(false); openCat(c); }; drop.appendChild(b); });
+if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  $('mwrap').addEventListener('mouseenter', () => dropShow(true));
+  $('mwrap').addEventListener('mouseleave', () => { dropT = setTimeout(() => dropShow(false), 180); });
+}
 const GROUPS = [
   ['g1', '[CATEGORY] 분류', CAT_SORTED.map(c => [c, 'cat', P.filter(p => p.cat === c).length])],
   ['g2', '[YEAR] 지난 작업', [...(YSEL ? [['최근 작업', 'year', CUR]] : []), ...YEARS.map(y => [y, 'year', y])]],
@@ -679,7 +693,15 @@ function toggleMenu(on){
   if (on) { prevView = view; setTop('light'); } else restoreTop();
 }
 function restoreTop(){ setTop(view === 'board' ? 'dark' : 'light'); }
-$('menuBtn').onclick = () => toggleMenu(!menuOpen);
+$('menuBtn').onclick = () => { dropShow(false); toggleMenu(!menuOpen); };
+// 포트폴리오에 마우스를 올리면 분류가 쏟아져 내려옴 (마우스 쓰는 화면만)
+function dropShow(on){
+  clearTimeout(dropT); if (on && menuOpen) return;
+  const bs = [...drop.children];
+  bs.forEach((b, k) => b.style.transitionDelay = (on ? k * 45 : (bs.length - 1 - k) * 20) + 'ms');
+  drop.classList.toggle('on', on);
+}
+
 
 /* ---------- 7. 분류: 진회색, 세로로 한 장씩 ---------- */
 const cat = $('cat'), col = $('catCol');
