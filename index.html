@@ -137,7 +137,9 @@ img{display:block}
 #detail .cell img,#detail .cell video{height:100%;width:auto;max-width:none;background:#3a3a3a}
 #detail .intro{flex:0 0 auto;width:min(36vw,520px);display:flex;flex-direction:column;justify-content:center;gap:14px;padding-right:2vw}
 #detail .intro small{font-family:var(--display);font-size:15px}
-#detail .intro h2{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(40px,5vw,82px);line-height:1;text-wrap:balance}
+#detail .intro h2{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(40px,5vw,82px);line-height:1.08;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+#detail .intro h2.long{font-size:clamp(34px,3.8vw,62px)}
+#detail .intro .ev{display:block;font-family:var(--display);font-size:clamp(16px,1.4vw,22px);margin-bottom:10px;color:rgba(255,255,255,.75);word-break:keep-all}
 #detail .intro p{margin:0;font-size:15px;line-height:1.75;color:rgba(255,255,255,.8);max-width:40ch;white-space:pre-line}
 #detail .intro .meta{font-style:normal;font-family:var(--num);font-size:12px;letter-spacing:.12em;color:rgba(255,255,255,.5);margin-top:6px}
 #detail .next{flex:0 0 auto;display:flex;align-items:center;gap:3vw;padding:0 6vw 0 4vw;height:72vh;cursor:pointer}
@@ -584,7 +586,10 @@ function openDetail(i){
   const intro = document.createElement('div'); intro.className = 'intro';
   intro.innerHTML = '<small></small><h2></h2><p></p>';
   intro.querySelector('small').textContent = pad(i + 1) + ' / ' + pad(N) + ' — ' + p.cat + ' · ' + p.year;
-  intro.querySelector('h2').textContent = p.name;
+  const [evName, piece] = p.name.includes(' — ') ? p.name.split(' — ') : [null, p.name];
+  const h2 = intro.querySelector('h2'); h2.textContent = piece;
+  if (piece.length > 10) h2.classList.add('long');
+  if (evName) { const ev = document.createElement('span'); ev.className = 'ev'; ev.textContent = evName; h2.before(ev); }
   const nImg = p.items.filter(x => x.type === 'image').length, nVid = p.items.filter(x => x.type === 'video').length;
   intro.querySelector('p').textContent = p.caption || '';
   const meta = document.createElement('em'); meta.className = 'meta';
